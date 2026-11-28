@@ -1,14 +1,15 @@
 import openai
 import os
 import json
+import base64
 import requests
+from datetime import datetime, timezone
 from io import BytesIO
 from flask import Flask, request, jsonify, make_response, render_template, Response, send_file
 from flask_cors import CORS
 from dotenv import load_dotenv
 
 # 1. IMPORT YOUR ENGINES
-# Ensure these filenames match exactly: context_engine.py, radiant_clarity_engine.py, and taxonomy_engine.py
 from context_engine import run_clarity_funnel
 from radiant_clarity_engine import (
     run_radiance_engine,
@@ -68,15 +69,12 @@ def process():
         if not variables or len(variables) < 3:
             return jsonify({"error": "Three words are required."}), 400
 
-        # --- STEP 1: Run the Logic Funnel (from context_engine.py) ---
         funnel_results = run_clarity_funnel(variables)
 
-        # --- STEP 2: Format strings for the Frontend ---
         t1_combined = f"Intersections: {funnel_results['tier_1']['ab']} | {funnel_results['tier_1']['bc']} | {funnel_results['tier_1']['ac']}"
         t2_combined = f"Syntheses: {funnel_results['tier_2']['abbc']} and {funnel_results['tier_2']['bcac']}"
         proto_idea = funnel_results.get("tier_3", "Synthesis incomplete.")
 
-        # --- STEP 3: Run the Radiance Engine using the Operator-Matched Lens ---
         noun1, noun2, noun3 = [v.strip() for v in variables[:3]]
         operators = funnel_results.get("operators", {})
         primary_op = operators.get("primary", "FORGE")
@@ -87,7 +85,6 @@ def process():
             noun1, noun2, noun3, selected_signature, secondary_operator=secondary_op
         )
 
-        # --- STEP 4: SEND TO FRONTEND ---
         return jsonify({
             "summary_1": t1_combined,
             "summary_2": t2_combined,
@@ -250,6 +247,122 @@ def bluesky_thread():
 
     except Exception as e:
         print(f"🔥 Bluesky thread error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+# 6D. DIRECT AT PROTOCOL PUBLISHER (SINGLE POST, THREAD & 4:5 IMAGE BLOB)
+@app.route('/publish-bluesky', methods=['POST'])
+def publish_bluesky():
+    handle = os.environ.get("BLUESKY_HANDLE", "").strip()
+    app_password = os.environ.get("BLUESKY_APP_PASSWORD", "").strip()
+    if not handle or not app_password:
+        return jsonify({
+            "error": "Set BLUESKY_HANDLE and BLUESKY_APP_PASSWORD in Render Environment Variables first."
+        }), 400
+
+    try:
+        data = request.get_json(force=True)
+        raw_posts = [str(p).strip() for p in data.get("posts", []) if str(p).strip()]
+        if not raw_posts:
+            return jsonify({"error": "No post text provided."}), 400
+
+        for idx, p in enumerate(raw_posts, start=1):
+            if len(p) > 300:
+                return jsonify({"error": f"Post {idx} is {len(p)} chars (Bluesky max is 300)."}), 400
+
+        image_data_url = (data.get("image_data_url") or "").strip()
+        alt_text = (data.get("alt_text") or "").strip()[:1000]
+
+        # 1. Authenticate with AT Protocol PDS
+        sess_resp = requests.post(
+            "[https://bsky.social/xrpc/com.atproto.server.createSession](https://bsky.social/xrpc/com.atproto.server.createSession)",
+            json={"identifier": handle, "password": app_password},
+            timeout=15
+        )
+        if not sess_resp.ok:
+            return jsonify({"error": f"Bluesky auth failed: {sess_resp.text}"}), 401
+        session = sess_resp.json()
+        access_jwt = session["accessJwt"]
+        did = session["did"]
+        resolved_handle = session.get("handle", handle)
+        auth_headers = {"Authorization": f"Bearer {access_jwt}"}
+
+        # 2. Optional 4:5 Social Card Blob Upload (attaches to Post 1)
+        first_embed = None
+        if image_data_url.startswith("data:image/"):
+            header_part, b64_part = image_data_url.split(",", 1)
+            mime_type = header_part.split(";")[0].replace("data:", "") or "image/jpeg"
+            img_bytes = base64.b64decode(b64_part)
+
+            blob_resp = requests.post(
+                "[https://bsky.social/xrpc/com.atproto.repo.uploadBlob](https://bsky.social/xrpc/com.atproto.repo.uploadBlob)",
+                headers={**auth_headers, "Content-Type": mime_type},
+                data=img_bytes,
+                timeout=25
+            )
+            if not blob_resp.ok:
+                return jsonify({"error": f"Image upload failed: {blob_resp.text}"}), 502
+            blob_obj = blob_resp.json()["blob"]
+            first_embed = {
+                "$type": "app.bsky.embed.images",
+                "images": [{
+                    "alt": alt_text,
+                    "image": blob_obj,
+                    "aspectRatio": {"width": 1080, "height": 1350}
+                }]
+            }
+
+        # 3. Publish Single Post or Chained 3-Post Thread
+        root_ref = None
+        parent_ref = None
+        created_uris = []
+
+        for idx, text in enumerate(raw_posts):
+            now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+            record = {
+                "$type": "app.bsky.feed.post",
+                "text": text,
+                "createdAt": now_iso,
+                "langs": ["en"]
+            }
+            if idx == 0 and first_embed:
+                record["embed"] = first_embed
+            if idx > 0 and root_ref and parent_ref:
+                record["reply"] = {
+                    "root": root_ref,
+                    "parent": parent_ref
+                }
+
+            rec_resp = requests.post(
+                "[https://bsky.social/xrpc/com.atproto.repo.createRecord](https://bsky.social/xrpc/com.atproto.repo.createRecord)",
+                headers={**auth_headers, "Content-Type": "application/json"},
+                json={
+                    "repo": did,
+                    "collection": "app.bsky.feed.post",
+                    "record": record
+                },
+                timeout=15
+            )
+            if not rec_resp.ok:
+                return jsonify({"error": f"Post {idx + 1} failed: {rec_resp.text}"}), 502
+
+            res_json = rec_resp.json()
+            ref = {"uri": res_json["uri"], "cid": res_json["cid"]}
+            if idx == 0:
+                root_ref = ref
+            parent_ref = ref
+            created_uris.append(res_json["uri"])
+
+        rkey = created_uris[0].rsplit("/", 1)[-1]
+        post_url = f"[https://bsky.app/profile/](https://bsky.app/profile/){resolved_handle}/post/{rkey}"
+
+        return jsonify({
+            "success": True,
+            "post_url": post_url,
+            "count": len(created_uris)
+        }), 200
+
+    except Exception as e:
+        print(f"🔥 Bluesky publish error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
 # 7. LEDGER API & EXPORT ROUTES
