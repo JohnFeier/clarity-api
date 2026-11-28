@@ -4,205 +4,603 @@
   <meta charset="UTF-8" />
   <title>Context Finder — Master Ledger Explorer</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <link href="[https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Pacifico&display=swap](https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Pacifico&display=swap)" rel="stylesheet" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script async src="[https://www.googletagmanager.com/gtag/js?id=G-SHNFKJPC74](https://www.googletagmanager.com/gtag/js?id=G-SHNFKJPC74)"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SHNFKJPC74');</script>
   <style>
-    .ledger-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px}
-    .ledger-title{margin:0;font-size:1.35rem;color:#004d4d;font-weight:700}
-    .stats-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-    .stat-badge{background:rgba(0,128,128,.12);color:#004d4d;padding:6px 12px;border-radius:8px;font-size:.86rem;font-weight:600}
-    .tab-row{display:flex;gap:8px;margin-bottom:14px;border-bottom:1px solid rgba(0,128,128,.2);padding-bottom:10px;flex-wrap:wrap}
-    .tab-btn{background:transparent;color:#005f5f;border:1.5px solid #008080;padding:.45rem .95rem;border-radius:6px;font-size:.88rem;font-weight:600;cursor:pointer}
+    .ledger-container{max-width:920px;margin:28px auto;padding:24px;background:#ffdead;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.22);color:#163030}
+    .ledger-title{margin:0 0 14px;font-size:1.55rem;color:#004d4d}
+    .top-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+    .stats-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+    .stat-pill{background:rgba(0,128,128,.12);color:#004d4d;font-weight:700;font-size:.88rem;padding:6px 13px;border-radius:10px}
+    .mode-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid rgba(0,128,128,.2)}
+    .tab-btn{background:transparent;color:#005f5f;border:1.5px solid #008080;padding:.5rem 1rem;font-size:.92rem;font-weight:600;border-radius:8px;cursor:pointer}
     .tab-btn.active{background:#005f5f;color:#ffdead}
-    .search-input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1.5px solid rgba(0,95,95,.35);font-family:inherit;font-size:.95rem;margin-bottom:12px;background:#fff;color:#163030}
-    .op-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-    .op-chip{background:rgba(0,128,128,.08);color:#005f5f;border:1px solid rgba(0,128,128,.25);padding:4px 10px;border-radius:14px;font-size:.78rem;font-weight:700;cursor:pointer}
-    .op-chip.active{background:#005f5f;color:#ffdead;border-color:#005f5f}
-    .entry-card{padding:16px;border-radius:10px;background:rgba(255,255,255,.55);border:1px solid rgba(0,128,128,.2);margin-bottom:14px}
-    .entry-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-    .triad-words{font-weight:700;font-size:1.05rem;color:#004d4d}
-    .op-pill{background:#004d4d;color:#ffdead;padding:3px 9px;border-radius:12px;font-size:.75rem;font-weight:700}
-    .domain-line{font-size:.82rem;color:#2c4a4a;margin-bottom:8px}
-    .synth-quote{border-left:3px solid #008080;padding-left:12px;color:#163030;font-size:.94rem;line-height:1.5;margin-bottom:10px}
-    .entry-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:.8rem;color:#2c4a4a}
-    .secondary-button{background:transparent;color:#005f5f;border:1.5px solid #008080;padding:.4rem .85rem;font-size:.84rem;border-radius:6px;cursor:pointer;text-decoration:none;display:inline-block;font-weight:600}
+    .secondary-button{background:transparent;color:#005f5f;border:1.5px solid #008080;padding:.48rem .95rem;font-size:.88rem;font-weight:600;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-block}
     .secondary-button:hover{background:rgba(0,128,128,.1)}
-    .cand-table{width:100%;border-collapse:collapse;font-size:.9rem}
-    .cand-table th,.cand-table td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(0,128,128,.18)}
-    .cand-table th{color:#004d4d;font-size:.8rem;text-transform:uppercase}
+    .search-input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:10px;border:1.5px solid rgba(0,95,95,.35);font-size:.96rem;background:#fff;color:#163030;margin-bottom:12px}
+    .op-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .op-chip{background:rgba(0,128,128,.1);color:#004d4d;border:1px solid rgba(0,128,128,.25);padding:5px 12px;border-radius:18px;font-size:.82rem;font-weight:700;cursor:pointer}
+    .op-chip.active{background:#005f5f;color:#ffdead;border-color:#005f5f}
+    .run-card{background:rgba(255,255,255,.58);border:1px solid rgba(0,128,128,.22);border-radius:12px;padding:16px;margin-bottom:14px}
+    .run-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+    .run-triad{font-size:1.12rem;font-weight:700;color:#004d4d}
+    .op-badge{background:#005f5f;color:#ffdead;font-size:.76rem;font-weight:700;padding:4px 10px;border-radius:14px;letter-spacing:.03em}
+    .run-domains{font-size:.84rem;color:#2c4a4a;margin-bottom:10px}
+    .run-synth{border-left:3.5px solid #008080;padding-left:12px;font-size:.95rem;line-height:1.5;color:#163030;margin-bottom:12px}
+    .run-footer{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:#3d5c5c}
+    .cand-table{width:100%;border-collapse:collapse;background:rgba(255,255,255,.58);border-radius:10px;overflow:hidden}
+    .cand-table th,.cand-table td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(0,128,128,.15);font-size:.9rem}
+    .cand-table th{background:rgba(0,128,128,.12);color:#004d4d;font-weight:700}
+
+    /* Constellation View */
+    #constellation-panel{display:none}
+    .constellation-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .constellation-subtabs{display:flex;gap:8px;flex-wrap:wrap}
+    .subtab-btn{background:rgba(0,128,128,.1);color:#004d4d;border:1px solid rgba(0,128,128,.3);padding:5px 12px;border-radius:8px;font-size:.84rem;font-weight:700;cursor:pointer}
+    .subtab-btn.active{background:#004d4d;color:#ffdead}
+    .canvas-wrap{position:relative;width:100%;height:520px;background:#003838;border-radius:14px;border:2px solid #d4af37;overflow:hidden;box-shadow:inset 0 0 36px rgba(0,0,0,.45)}
+    #constellation-canvas{width:100%;height:100%;display:block;cursor:grab}
+    #constellation-canvas:active{cursor:grabbing}
+    .constellation-hud{position:absolute;top:12px;left:12px;background:rgba(0,42,42,.86);border:1px solid rgba(212,175,55,.5);color:#ffdead;padding:8px 12px;border-radius:8px;font-size:.8rem;pointer-events:none;max-width:290px;line-height:1.4}
+    .constellation-legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:.8rem;color:#004d4d;font-weight:600}
+    .legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+    .back-wrap{text-align:center;margin-top:20px}
   </style>
 </head>
 <body class="inner-page-body">
-  <div class="results-card">
-    <div class="ledger-header">
-      <h1 class="ledger-title">Master Ledger Explorer</h1>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="/export-ledger" class="secondary-button">Export Ledger CSV</a>
-        <a href="/export-candidates" class="secondary-button">Export Candidates CSV</a>
-      </div>
+  <div class="ledger-container">
+    <h1 class="ledger-title">Master Ledger Explorer</h1>
+
+    <div class="top-actions">
+      <a href="/export-ledger" class="secondary-button">Export Ledger CSV</a>
+      <a href="/export-candidates" class="secondary-button">Export Candidates CSV</a>
     </div>
 
     <div class="stats-row" id="stats-row">
-      <span class="stat-badge">Loading ledger...</span>
+      <span class="stat-pill" id="stat-total">Total Syntheses: 0</span>
+      <span class="stat-pill" id="stat-cands">Candidate Nouns: 0</span>
+      <span class="stat-pill" id="stat-top-op">Top Operator: —</span>
+      <span class="stat-pill" id="stat-source">Sync: Loading...</span>
     </div>
 
-    <div class="tab-row">
+    <div class="mode-tabs">
       <button type="button" class="tab-btn active" id="tab-runs">Synthesis Runs</button>
       <button type="button" class="tab-btn" id="tab-cands">Candidate Nouns</button>
+      <button type="button" class="tab-btn" id="tab-constellation">Domain Constellation</button>
     </div>
 
     <input type="text" id="search-box" class="search-input" placeholder="Search by noun, domain, or synthesis text..." />
 
-    <div id="runs-panel">
-      <div class="op-chips" id="op-chips"></div>
-      <div id="runs-list"></div>
-    </div>
+    <div class="op-filters" id="op-filters"></div>
 
-    <div id="cands-panel" style="display:none;">
-      <table class="cand-table">
-        <thead>
-          <tr><th>New Noun</th><th>Assigned Domain</th><th>Seen</th><th>First Seen</th></tr>
-        </thead>
-        <tbody id="cands-body"></tbody>
-      </table>
+    <div id="runs-panel"></div>
+    <div id="cands-panel" style="display:none;"></div>
+
+    <div id="constellation-panel">
+      <div class="constellation-toolbar">
+        <div class="constellation-subtabs">
+          <button type="button" class="subtab-btn active" id="graph-mode-nouns">Noun Triad Network</button>
+          <button type="button" class="subtab-btn" id="graph-mode-domains">31-Domain Bridges</button>
+        </div>
+        <button type="button" id="recenter-graph-btn" class="secondary-button" style="padding:.35rem .8rem;font-size:.82rem;">Re-energize Layout</button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="constellation-canvas"></canvas>
+        <div class="constellation-hud" id="constellation-hud">
+          <strong>Constellation Topology</strong><br>
+          Drag nodes to explore • Click any node to filter its synthesis runs.
+        </div>
+      </div>
+      <div class="constellation-legend" id="constellation-legend"></div>
     </div>
   </div>
 
-  <button class="back-button" onclick="window.location.href='/home'">← Back to Synthesis</button>
+  <div class="back-wrap">
+    <button class="back-button" onclick="window.location.href='/home'">← Back to Synthesis</button>
+  </div>
 
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
-      let allRuns = [];
-      let allCands = [];
-      let activeOp = 'ALL';
-      let activeTab = 'runs';
+      const OPERATORS = ["ALL", "FORGE", "ERODE", "BIND", "COLLIDE", "TRANSMIT", "CONTAIN", "METABOLIZE", "ENDURE"];
+      const OP_COLORS = {
+        FORGE: "#d4af37",
+        ERODE: "#e07a5f",
+        BIND: "#4ecdc4",
+        COLLIDE: "#ff6b6b",
+        TRANSMIT: "#72efdd",
+        CONTAIN: "#f4a261",
+        METABOLIZE: "#a8dadc",
+        ENDURE: "#cdb4db",
+        DOMAIN: "#d4af37"
+      };
 
+      let ledgerData = { total_interactions: 0, operator_counts: {}, interactions: [], candidates: [] };
+      let activeTab = "runs";
+      let activeOp = "ALL";
+      let graphMode = "nouns";
+
+      const runsPanel = document.getElementById('runs-panel');
+      const candsPanel = document.getElementById('cands-panel');
+      const constPanel = document.getElementById('constellation-panel');
       const searchBox = document.getElementById('search-box');
-      const runsList = document.getElementById('runs-list');
-      const candsBody = document.getElementById('cands-body');
-      const opChips = document.getElementById('op-chips');
+      const opFiltersEl = document.getElementById('op-filters');
 
-      function esc(s) {
-        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      function formatDate(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        return isNaN(d.getTime()) ? iso : d.toLocaleString();
       }
 
-      function renderRuns() {
+      function escapeHtml(str) {
+        return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function getFilteredRuns() {
         const q = searchBox.value.trim().toLowerCase();
-        const filtered = allRuns.filter(r => {
-          if (activeOp !== 'ALL' && r.primary_operator !== activeOp) return false;
+        return (ledgerData.interactions || []).filter(r => {
+          if (activeOp !== "ALL" && (r.primary_operator || "").toUpperCase() !== activeOp) return false;
           if (!q) return true;
           const hay = [
             r.noun_1, r.noun_2, r.noun_3,
-            r.primary_operator, r.secondary_operator,
             ...(r.domains_1 || []), ...(r.domains_2 || []), ...(r.domains_3 || []),
-            r.tier_3
-          ].join(' ').toLowerCase();
+            r.tier_1, r.tier_2, r.tier_3,
+            r.primary_operator, r.secondary_operator
+          ].join(" ").toLowerCase();
           return hay.includes(q);
         });
+      }
 
+      function renderOpChips() {
+        const counts = ledgerData.operator_counts || {};
+        const total = ledgerData.total_interactions || 0;
+        opFiltersEl.innerHTML = OPERATORS.map(op => {
+          const cnt = op === "ALL" ? total : (counts[op] || 0);
+          const cls = op === activeOp ? "op-chip active" : "op-chip";
+          return `<button type="button" class="${cls}" data-op="${op}">${op} (${cnt})</button>`;
+        }).join("");
+
+        opFiltersEl.querySelectorAll('.op-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeOp = btn.dataset.op;
+            renderOpChips();
+            if (activeTab === "runs") renderRuns();
+            if (activeTab === "constellation") buildAndStartGraph();
+          });
+        });
+      }
+
+      function renderRuns() {
+        const filtered = getFilteredRuns();
         if (!filtered.length) {
-          runsList.innerHTML = '<p style="color:#2c4a4a;font-style:italic;">No matching synthesis runs found.</p>';
+          runsPanel.innerHTML = `<p style="font-style:italic;color:#2c4a4a;">No matching synthesis runs found.</p>`;
           return;
         }
-
-        runsList.innerHTML = filtered.map(r => {
+        runsPanel.innerHTML = filtered.map(r => {
+          const opText = r.secondary_operator
+            ? `${escapeHtml(r.primary_operator)} → ${escapeHtml(r.secondary_operator)}`
+            : escapeHtml(r.primary_operator || "FORGE");
+          const d1 = (r.domains_1 || []).join(", ") || "General";
+          const d2 = (r.domains_2 || []).join(", ") || "General";
+          const d3 = (r.domains_3 || []).join(", ") || "General";
           const qs = new URLSearchParams({ w1: r.noun_1, w2: r.noun_2, w3: r.noun_3 }).toString();
-          const dt = r.created_at ? new Date(r.created_at).toLocaleString() : '';
-          const opText = r.secondary_operator ? `${r.primary_operator} → ${r.secondary_operator}` : r.primary_operator;
-          const domains = [
-            `${r.noun_1}: ${(r.domains_1 || []).join(', ')}`,
-            `${r.noun_2}: ${(r.domains_2 || []).join(', ')}`,
-            `${r.noun_3}: ${(r.domains_3 || []).join(', ')}`
-          ].join(' • ');
+          const num = r.display_id || r.id || "";
+
           return `
-            <div class="entry-card">
-              <div class="entry-top">
-                <span class="triad-words">${esc(r.noun_1)} • ${esc(r.noun_2)} • ${esc(r.noun_3)}</span>
-                <span class="op-pill">${esc(opText)}</span>
+            <div class="run-card">
+              <div class="run-header">
+                <div class="run-triad">${escapeHtml(r.noun_1)} • ${escapeHtml(r.noun_2)} • ${escapeHtml(r.noun_3)}</div>
+                <span class="op-badge">${opText}</span>
               </div>
-              <div class="domain-line">${esc(domains)}</div>
-              <div class="synth-quote">${esc(r.tier_3)}</div>
-              <div class="entry-footer">
-                <span>#${r.id} • ${esc(dt)}</span>
-                <a href="/results?${qs}" class="secondary-button">Open Synthesis →</a>
+              <div class="run-domains">
+                ${escapeHtml(r.noun_1)}: ${escapeHtml(d1)} •
+                ${escapeHtml(r.noun_2)}: ${escapeHtml(d2)} •
+                ${escapeHtml(r.noun_3)}: ${escapeHtml(d3)}
+              </div>
+              <div class="run-synth">${escapeHtml(r.tier_3)}</div>
+              <div class="run-footer">
+                <span>#${num} • ${escapeHtml(formatDate(r.created_at))}</span>
+                <a href="/results?${qs}" class="secondary-button" style="padding:.35rem .8rem;font-size:.82rem;">Open Synthesis →</a>
               </div>
             </div>`;
-        }).join('');
+        }).join("");
       }
 
-      function renderCands() {
+      function renderCandidates() {
         const q = searchBox.value.trim().toLowerCase();
-        const filtered = allCands.filter(c => !q || c.noun.toLowerCase().includes(q) || c.assigned_domain.toLowerCase().includes(q));
-        if (!filtered.length) {
-          candsBody.innerHTML = '<tr><td colspan="4" style="font-style:italic;color:#2c4a4a;">No candidate nouns logged yet.</td></tr>';
+        const cands = (ledgerData.candidates || []).filter(c => {
+          if (!q) return true;
+          return `${c.noun} ${c.assigned_domain}`.toLowerCase().includes(q);
+        });
+        if (!cands.length) {
+          candsPanel.innerHTML = `<p style="font-style:italic;color:#2c4a4a;">No matching candidate nouns found.</p>`;
           return;
         }
-        candsBody.innerHTML = filtered.map(c => `
-          <tr>
-            <td><strong>${esc(c.noun)}</strong></td>
-            <td>${esc(c.assigned_domain)}</td>
-            <td>${c.times_seen}</td>
-            <td>${c.first_seen ? esc(new Date(c.first_seen).toLocaleDateString()) : ''}</td>
-          </tr>`).join('');
+        candsPanel.innerHTML = `
+          <table class="cand-table">
+            <thead>
+              <tr><th>Candidate Noun</th><th>Assigned Kumu Domain</th><th>Times Seen</th><th>First Seen</th></tr>
+            </thead>
+            <tbody>
+              ${cands.map(c => `
+                <tr>
+                  <td><strong>${escapeHtml(c.noun)}</strong></td>
+                  <td>${escapeHtml(c.assigned_domain)}</td>
+                  <td>${c.times_seen}</td>
+                  <td>${escapeHtml(formatDate(c.first_seen))}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>`;
       }
 
-      document.getElementById('tab-runs').addEventListener('click', function() {
-        activeTab = 'runs';
-        this.classList.add('active');
-        document.getElementById('tab-cands').classList.remove('active');
-        document.getElementById('runs-panel').style.display = 'block';
-        document.getElementById('cands-panel').style.display = 'none';
-        renderRuns();
+      /* ===== INTERACTIVE FORCE-DIRECTED CONSTELLATION ENGINE ===== */
+      const canvas = document.getElementById('constellation-canvas');
+      const ctx = canvas.getContext('2d');
+      const hudEl = document.getElementById('constellation-hud');
+      const legendEl = document.getElementById('constellation-legend');
+
+      let nodes = [];
+      let edges = [];
+      let animFrame = null;
+      let dragNode = null;
+      let hoverNode = null;
+      let dragMoved = false;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(300, rect.width) * dpr;
+        canvas.height = Math.max(300, rect.height) * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function buildGraphData() {
+        const runs = getFilteredRuns();
+        const nodeMap = new Map();
+        const edgeMap = new Map();
+
+        function ensureNode(id, label, op, domainInfo) {
+          if (!nodeMap.has(id)) {
+            nodeMap.set(id, {
+              id,
+              label,
+              count: 0,
+              opCounts: {},
+              domains: new Set(),
+              x: 0,
+              y: 0,
+              vx: 0,
+              vy: 0
+            });
+          }
+          const n = nodeMap.get(id);
+          n.count += 1;
+          n.opCounts[op] = (n.opCounts[op] || 0) + 1;
+          (domainInfo || []).forEach(d => n.domains.add(d));
+          return n;
+        }
+
+        function addEdge(idA, idB) {
+          if (!idA || !idB || idA === idB) return;
+          const key = idA < idB ? `${idA}|||${idB}` : `${idB}|||${idA}`;
+          edgeMap.set(key, (edgeMap.get(key) || 0) + 1);
+        }
+
+        runs.forEach(r => {
+          const op = (r.primary_operator || "FORGE").toUpperCase();
+          if (graphMode === "nouns") {
+            const items = [
+              { w: r.noun_1, d: r.domains_1 },
+              { w: r.noun_2, d: r.domains_2 },
+              { w: r.noun_3, d: r.domains_3 }
+            ].filter(x => x.w);
+
+            const ids = items.map(x => {
+              const id = x.w.trim().toLowerCase();
+              ensureNode(id, x.w.trim(), op, x.d);
+              return id;
+            });
+            addEdge(ids[0], ids[1]);
+            addEdge(ids[1], ids[2]);
+            addEdge(ids[0], ids[2]);
+          } else {
+            const dLists = [r.domains_1 || [], r.domains_2 || [], r.domains_3 || []];
+            const runDomains = new Set();
+            dLists.forEach(list => list.forEach(dom => {
+              if (dom) {
+                runDomains.add(dom);
+                ensureNode(dom.toLowerCase(), dom, op, [dom]);
+              }
+            }));
+            const arr = Array.from(runDomains).map(d => d.toLowerCase());
+            for (let i = 0; i < arr.length; i++) {
+              for (let j = i + 1; j < arr.length; j++) {
+                addEdge(arr[i], arr[j]);
+              }
+            }
+          }
+        });
+
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const cx = (rect.width || 840) / 2;
+        const cy = (rect.height || 520) / 2;
+
+        const allNodes = Array.from(nodeMap.values())
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 65);
+        const keptIds = new Set(allNodes.map(n => n.id));
+
+        allNodes.forEach((n, idx) => {
+          const angle = (idx / Math.max(1, allNodes.length)) * Math.PI * 2;
+          const rad = 70 + (idx % 4) * 42;
+          n.x = cx + Math.cos(angle) * rad;
+          n.y = cy + Math.sin(angle) * rad;
+          let topOp = "FORGE";
+          let best = -1;
+          Object.entries(n.opCounts).forEach(([k, v]) => {
+            if (v > best) { best = v; topOp = k; }
+          });
+          n.topOp = topOp;
+          n.color = OP_COLORS[topOp] || "#d4af37";
+          n.radius = Math.min(26, 8 + Math.sqrt(n.count) * 4.5);
+        });
+
+        const allEdges = [];
+        edgeMap.forEach((weight, key) => {
+          const [a, b] = key.split("|||");
+          if (keptIds.has(a) && keptIds.has(b)) {
+            allEdges.push({ source: nodeMap.get(a), target: nodeMap.get(b), weight });
+          }
+        });
+
+        nodes = allNodes;
+        edges = allEdges;
+
+        legendEl.innerHTML = Object.entries(OP_COLORS)
+          .filter(([k]) => k !== "DOMAIN")
+          .map(([op, col]) => `<span><i class="legend-dot" style="background:${col};"></i>${op}</span>`)
+          .join("");
+      }
+
+      function stepPhysics() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const W = rect.width || 840;
+        const H = rect.height || 520;
+        const cx = W / 2;
+        const cy = H / 2;
+
+        // Node repulsion
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            let dx = b.x - a.x;
+            let dy = b.y - a.y;
+            let dist = Math.hypot(dx, dy) || 1;
+            if (dist < 175) {
+              const force = (175 - dist) * 0.018;
+              const fx = (dx / dist) * force;
+              const fy = (dy / dist) * force;
+              a.vx -= fx; a.vy -= fy;
+              b.vx += fx; b.vy += fy;
+            }
+          }
+        }
+
+        // Edge spring attraction
+        edges.forEach(e => {
+          const dx = e.target.x - e.source.x;
+          const dy = e.target.y - e.source.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const targetLen = 115;
+          const force = (dist - targetLen) * 0.008 * Math.min(2.5, e.weight);
+          const fx = (dx / dist) * force;
+          const fy = (dy / dist) * force;
+          e.source.vx += fx; e.source.vy += fy;
+          e.target.vx -= fx; e.target.vy -= fy;
+        });
+
+        // Center gravity & velocity damping
+        nodes.forEach(n => {
+          if (n === dragNode) return;
+          n.vx += (cx - n.x) * 0.0045;
+          n.vy += (cy - n.y) * 0.0045;
+          n.vx *= 0.86;
+          n.vy *= 0.86;
+          n.x = Math.max(n.radius + 14, Math.min(W - n.radius - 14, n.x + n.vx));
+          n.y = Math.max(n.radius + 14, Math.min(H - n.radius - 14, n.y + n.vy));
+        });
+      }
+
+      function drawGraph() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const W = rect.width || 840;
+        const H = rect.height || 520;
+        ctx.clearRect(0, 0, W, H);
+
+        // Subtle radial starfield glow
+        const grad = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * 0.6);
+        grad.addColorStop(0, "rgba(0, 128, 128, 0.22)");
+        grad.addColorStop(1, "rgba(0, 35, 35, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Edges
+        edges.forEach(e => {
+          const isHighlighted = hoverNode && (e.source === hoverNode || e.target === hoverNode);
+          ctx.beginPath();
+          ctx.moveTo(e.source.x, e.source.y);
+          ctx.lineTo(e.target.x, e.target.y);
+          ctx.strokeStyle = isHighlighted
+            ? "rgba(212, 175, 55, 0.85)"
+            : `rgba(255, 222, 173, ${Math.min(0.45, 0.14 + e.weight * 0.08)})`;
+          ctx.lineWidth = isHighlighted ? 2.4 : Math.min(3, 1 + e.weight * 0.5);
+          ctx.stroke();
+        });
+
+        // Nodes
+        nodes.forEach(n => {
+          const isHover = n === hoverNode;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius + (isHover ? 3 : 0), 0, Math.PI * 2);
+          ctx.fillStyle = n.color;
+          ctx.fill();
+          ctx.lineWidth = isHover ? 3 : 1.5;
+          ctx.strokeStyle = isHover ? "#ffffff" : "#002626";
+          ctx.stroke();
+
+          ctx.font = `${isHover || n.count > 1 ? "700" : "600"} 12px Montserrat, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillStyle = isHover ? "#ffffff" : "#ffdead";
+          ctx.fillText(n.label, n.x, n.y + n.radius + 5);
+        });
+
+        stepPhysics();
+        animFrame = requestAnimationFrame(drawGraph);
+      }
+
+      function buildAndStartGraph() {
+        if (animFrame) cancelAnimationFrame(animFrame);
+        resizeCanvas();
+        buildGraphData();
+        drawGraph();
+      }
+
+      function getPointerNode(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const px = evt.clientX - rect.left;
+        const py = evt.clientY - rect.top;
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const n = nodes[i];
+          if (Math.hypot(px - n.x, py - n.y) <= n.radius + 6) return n;
+        }
+        return null;
+      }
+
+      canvas.addEventListener('pointerdown', e => {
+        const hit = getPointerNode(e);
+        if (hit) {
+          dragNode = hit;
+          dragMoved = false;
+          canvas.setPointerCapture(e.pointerId);
+        }
       });
 
-      document.getElementById('tab-cands').addEventListener('click', function() {
-        activeTab = 'cands';
-        this.classList.add('active');
-        document.getElementById('tab-runs').classList.remove('active');
-        document.getElementById('runs-panel').style.display = 'none';
-        document.getElementById('cands-panel').style.display = 'block';
-        renderCands();
+      canvas.addEventListener('pointermove', e => {
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        if (dragNode) {
+          dragMoved = true;
+          dragNode.x = px;
+          dragNode.y = py;
+          dragNode.vx = 0;
+          dragNode.vy = 0;
+          return;
+        }
+
+        const hit = getPointerNode(e);
+        hoverNode = hit;
+        canvas.style.cursor = hit ? "pointer" : "grab";
+        if (hit) {
+          const doms = Array.from(hit.domains).join(", ") || "General";
+          hudEl.innerHTML = `
+            <strong>${escapeHtml(hit.label)}</strong> (${hit.count} run${hit.count > 1 ? "s" : ""})<br>
+            Primary Force: <span style="color:${hit.color};font-weight:700;">${hit.topOp}</span><br>
+            Domains: ${escapeHtml(doms)}<br>
+            <em>Click to view matching runs</em>`;
+        } else {
+          hudEl.innerHTML = `<strong>Constellation Topology</strong><br>Drag nodes to explore • Click any node to filter its synthesis runs.`;
+        }
       });
+
+      canvas.addEventListener('pointerup', e => {
+        if (dragNode) {
+          const clicked = !dragMoved ? dragNode : null;
+          dragNode = null;
+          if (clicked) {
+            searchBox.value = clicked.label;
+            switchTab("runs");
+          }
+        }
+      });
+
+      document.getElementById('graph-mode-nouns').addEventListener('click', function() {
+        graphMode = "nouns";
+        this.classList.add('active');
+        document.getElementById('graph-mode-domains').classList.remove('active');
+        buildAndStartGraph();
+      });
+
+      document.getElementById('graph-mode-domains').addEventListener('click', function() {
+        graphMode = "domains";
+        this.classList.add('active');
+        document.getElementById('graph-mode-nouns').classList.remove('active');
+        buildAndStartGraph();
+      });
+
+      document.getElementById('recenter-graph-btn').addEventListener('click', () => {
+        nodes.forEach(n => {
+          n.vx = (Math.random() - 0.5) * 14;
+          n.vy = (Math.random() - 0.5) * 14;
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        if (activeTab === "constellation") resizeCanvas();
+      });
+
+      /* ===== TAB SWITCHING & DATA FETCH ===== */
+      function switchTab(tab) {
+        activeTab = tab;
+        document.getElementById('tab-runs').classList.toggle('active', tab === "runs");
+        document.getElementById('tab-cands').classList.toggle('active', tab === "cands");
+        document.getElementById('tab-constellation').classList.toggle('active', tab === "constellation");
+
+        runsPanel.style.display = tab === "runs" ? "block" : "none";
+        candsPanel.style.display = tab === "cands" ? "block" : "none";
+        constPanel.style.display = tab === "constellation" ? "block" : "none";
+        opFiltersEl.style.display = tab === "cands" ? "none" : "flex";
+
+        if (tab === "runs") {
+          if (animFrame) cancelAnimationFrame(animFrame);
+          renderRuns();
+        } else if (tab === "cands") {
+          if (animFrame) cancelAnimationFrame(animFrame);
+          renderCandidates();
+        } else {
+          buildAndStartGraph();
+        }
+      }
+
+      document.getElementById('tab-runs').addEventListener('click', () => switchTab("runs"));
+      document.getElementById('tab-cands').addEventListener('click', () => switchTab("cands"));
+      document.getElementById('tab-constellation').addEventListener('click', () => switchTab("constellation"));
 
       searchBox.addEventListener('input', () => {
-        if (activeTab === 'runs') renderRuns();
-        else renderCands();
+        if (activeTab === "runs") renderRuns();
+        else if (activeTab === "cands") renderCandidates();
+        else buildAndStartGraph();
       });
 
       try {
         const res = await fetch('/api/ledger');
-        const data = await res.json();
-        allRuns = data.interactions || [];
-        allCands = data.candidates || [];
+        ledgerData = await res.json();
 
-        const ops = data.operator_counts || {};
-        const topOp = Object.entries(ops).sort((a, b) => b[1] - a[1])[0];
-        document.getElementById('stats-row').innerHTML = `
-          <span class="stat-badge">Total Syntheses: ${data.total_interactions || allRuns.length}</span>
-          <span class="stat-badge">Candidate Nouns: ${allCands.length}</span>
-          ${topOp ? `<span class="stat-badge">Top Operator: ${esc(topOp[0])} (${topOp[1]})</span>` : ''}
-        `;
+        document.getElementById('stat-total').textContent = `Total Syntheses: ${ledgerData.total_interactions || 0}`;
+        document.getElementById('stat-cands').textContent = `Candidate Nouns: ${(ledgerData.candidates || []).length}`;
+        document.getElementById('stat-source').textContent =
+          ledgerData.source === "google_sheets+sqlite" ? "Sync: Google Sheets Live" : "Sync: Local SQLite";
 
-        const chipNames = ['ALL', 'FORGE', 'ERODE', 'BIND', 'COLLIDE', 'TRANSMIT', 'CONTAIN', 'METABOLIZE', 'ENDURE'];
-        opChips.innerHTML = chipNames.map(op => {
-          const cnt = op === 'ALL' ? allRuns.length : (ops[op] || 0);
-          return `<button type="button" class="op-chip ${op === 'ALL' ? 'active' : ''}" data-op="${op}">${op} (${cnt})</button>`;
-        }).join('');
+        const opEntries = Object.entries(ledgerData.operator_counts || {}).sort((a, b) => b[1] - a[1]);
+        if (opEntries.length) {
+          document.getElementById('stat-top-op').textContent = `Top Operator: ${opEntries[0][0]} (${opEntries[0][1]})`;
+        }
 
-        opChips.querySelectorAll('.op-chip').forEach(btn => {
-          btn.addEventListener('click', function() {
-            opChips.querySelectorAll('.op-chip').forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            activeOp = this.dataset.op;
-            renderRuns();
-          });
-        });
-
+        renderOpChips();
         renderRuns();
-      } catch {
-        runsList.innerHTML = '<p style="color:#b00020;">Unable to load ledger records right now.</p>';
+      } catch (err) {
+        runsPanel.innerHTML = `<p style="color:#b00020;">Unable to load Master Ledger right now.</p>`;
       }
     });
   </script>
