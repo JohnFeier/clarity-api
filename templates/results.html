@@ -4,10 +4,7 @@
   <meta charset="UTF-8" />
   <title>Context Finder — Synthesis Results</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <link href="[https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@600;700&family=Pacifico&display=swap](https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@600;700&family=Pacifico&display=swap)" rel="stylesheet" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script async src="[https://www.googletagmanager.com/gtag/js?id=G-SHNFKJPC74](https://www.googletagmanager.com/gtag/js?id=G-SHNFKJPC74)"></script>
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-SHNFKJPC74');</script>
   <style>
     .stage-heading{display:block;font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#005f5f;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid rgba(0,128,128,.2)}
     .tier-three-highlight{border-left:4px solid #008080;padding-left:14px;font-weight:500}
@@ -77,7 +74,7 @@
         <span id="bsky-char-count" class="char-count-ok">0 / 300 chars</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="bsky-copy-btn" class="secondary-button">Copy Reply</button>
-          <a id="bsky-intent-link" href="[https://bsky.app/intent/compose](https://bsky.app/intent/compose)" target="_blank" rel="noopener" class="secondary-button">Open in Browser</a>
+          <a id="bsky-intent-link" href="#" target="_blank" rel="noopener" class="secondary-button">Open in Browser</a>
         </div>
       </div>
       <div class="publish-bar">
@@ -140,7 +137,8 @@
       let latestImageState = null;
 
       function makeBskyComposeUrl(text) {
-        const u = new URL("[https://bsky.app/intent/compose](https://bsky.app/intent/compose)");
+        const base = "https://" + "bsky.app/intent/compose";
+        const u = new URL(base);
         u.searchParams.set("text", text || "");
         return u.toString();
       }
@@ -293,7 +291,7 @@
         ctx.fillText(`${op.toUpperCase()}  •  ${lens.toUpperCase()}`, 54, 1106);
 
         let size = 29;
-        ctx.font = `600 ${size}px "Cormorant Garamond", Georgia, serif`;
+        ctx.font = `600 ${size}px Georgia, serif`;
         const wrap = (maxW) => {
           const words = `“${text}”`.split(/\s+/);
           const out = []; let line = '';
@@ -306,7 +304,7 @@
           return out;
         };
         let lines = wrap(972);
-        if (lines.length > 4) { size = 24; ctx.font = `600 ${size}px "Cormorant Garamond", Georgia, serif`; lines = wrap(972).slice(0, 5); }
+        if (lines.length > 4) { size = 24; ctx.font = `600 ${size}px Georgia, serif`; lines = wrap(972).slice(0, 5); }
         ctx.fillStyle = '#ffdead';
         lines.forEach((l, i) => ctx.fillText(l, 54, 1144 + i * Math.round(size * 1.28)));
 
@@ -387,13 +385,15 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ tier_3: tier3 })
           });
+          if (!r.ok) throw new Error('Reply failed');
           const d = await r.json();
           bskyArea.value = d.reply || tier3;
         } catch {
           bskyArea.value = tier3.slice(0, 295);
+        } finally {
+          updateBsky();
+          bskyDraftBtn.disabled = false;
         }
-        updateBsky();
-        bskyDraftBtn.disabled = false;
       });
 
       document.getElementById('bsky-copy-btn').addEventListener('click', async function() {
