@@ -48,7 +48,44 @@ def home():
 
 @app.route("/results")
 def results():
-    return render_template("results.html")
+    w1 = (request.args.get("w1") or "").strip()
+    w2 = (request.args.get("w2") or "").strip()
+    w3 = (request.args.get("w3") or "").strip()
+
+    og_title = "Context Finder — Clarity & Radiance Synthesis"
+    og_description = "Triangulate any three concepts through a 31-domain taxonomy and 8 structural operators."
+    og_url = request.url
+
+    if w1 and w2 and w3:
+        og_title = f"Context Finder: {w1} • {w2} • {w3}"
+        try:
+            ledger = get_ledger_data(limit=250)
+            match = next(
+                (
+                    r for r in ledger.get("interactions", [])
+                    if r["noun_1"].lower() == w1.lower()
+                    and r["noun_2"].lower() == w2.lower()
+                    and r["noun_3"].lower() == w3.lower()
+                ),
+                None
+            )
+            if match and match.get("tier_3"):
+                op_label = match.get("primary_operator", "FORGE")
+                if match.get("secondary_operator"):
+                    op_label = f"{op_label} → {match['secondary_operator']}"
+                og_title = f"{w1} • {w2} • {w3} ({op_label})"
+                og_description = match["tier_3"][:240]
+            else:
+                og_description = f"Explore the three-tier synthesis and Radiance visual interpretation of {w1}, {w2}, and {w3}."
+        except Exception as e:
+            print(f"[OG Meta] Lookup skipped: {e}", flush=True)
+
+    return render_template(
+        "results.html",
+        og_title=og_title,
+        og_description=og_description,
+        og_url=og_url
+    )
 
 @app.route("/ledger")
 def ledger():
@@ -275,7 +312,6 @@ def publish_bluesky():
         image_data_url = (data.get("image_data_url") or "").strip()
         alt_text = (data.get("alt_text") or "").strip()[:1000]
 
-        # 1. Authenticate with AT Protocol PDS
         sess_resp = requests.post(
             f"{BSKY_XRPC}/com.atproto.server.createSession",
             json={"identifier": handle, "password": app_password},
@@ -289,7 +325,6 @@ def publish_bluesky():
         resolved_handle = session.get("handle", handle)
         auth_headers = {"Authorization": f"Bearer {access_jwt}"}
 
-        # 2. Optional 4:5 Social Card Blob Upload (attaches to Post 1)
         first_embed = None
         if image_data_url.startswith("data:image/"):
             header_part, b64_part = image_data_url.split(",", 1)
@@ -314,7 +349,6 @@ def publish_bluesky():
                 }]
             }
 
-        # 3. Publish Single Post or Chained 3-Post Thread
         root_ref = None
         parent_ref = None
         created_uris = []
@@ -356,7 +390,7 @@ def publish_bluesky():
             created_uris.append(res_json["uri"])
 
         rkey = created_uris[0].rsplit("/", 1)[-1]
-        post_url = f"https://" + f"bsky.app/profile/{resolved_handle}/post/{rkey}"
+        post_url = "https://" + f"bsky.app/profile/{resolved_handle}/post/{rkey}"
 
         return jsonify({
             "success": True,
