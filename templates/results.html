@@ -2,7 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Context Finder — Synthesis Results</title>
+  <title>{{ og_title or "Context Finder — Synthesis Results" }}</title>
+  <meta name="description" content="{{ og_description or 'Triangulate any three concepts through Clarity and Radiance.' }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Context Finder">
+  <meta property="og:title" content="{{ og_title or 'Context Finder — Clarity & Radiance Synthesis' }}">
+  <meta property="og:description" content="{{ og_description or 'Triangulate any three concepts through Clarity and Radiance.' }}">
+  <meta property="og:url" content="{{ og_url or '' }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ og_title or 'Context Finder — Clarity & Radiance Synthesis' }}">
+  <meta name="twitter:description" content="{{ og_description or 'Triangulate any three concepts through Clarity and Radiance.' }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
