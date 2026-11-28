@@ -11,6 +11,7 @@ import openai
 CSV_LOCAL_PATH = os.path.join(os.path.dirname(__file__), "Google_Sheet_for_Kumu.csv")
 TAXONOMY_CSV_URL = os.getenv("TAXONOMY_CSV_URL", "").strip()
 SHEETS_WEBHOOK_URL = os.getenv("SHEETS_WEBHOOK_URL", "").strip()
+LEDGER_CSV_URL = os.getenv("LEDGER_CSV_URL", "").strip()
 DB_PATH = os.path.join(os.path.dirname(__file__), "interactions.db")
 
 VERTICAL_OPERATORS = [
@@ -265,9 +266,98 @@ def log_interaction(
         print(f"[Taxonomy] Interaction log warning: {e}")
 
 
+def _split_domains(val):
+    if isinstance(val, list):
+        return [str(x).strip() for x in val if str(x).strip()]
+    if not val:
+        return []
+    return [p.strip() for p in str(val).split(",") if p.strip()]
+
+
+def _fetch_remote_sheet_ledger():
+    """Fetches persistent ledger rows from SHEETS_WEBHOOK_URL (doGet JSON) or LEDGER_CSV_URL."""
+    remote_runs = []
+    remote_cands = []
+
+    if SHEETS_WEBHOOK_URL:
+        try:
+            req = urllib.request.Request(SHEETS_WEBHOOK_URL, method="GET")
+            with urllib.request.urlopen(req, timeout=7) as resp:
+                raw = resp.read().decode("utf-8")
+                data = json.loads(raw)
+                for idx, r in enumerate(data.get("interactions", []), start=1):
+                    w1 = str(r.get("word_1") or r.get("noun_1") or "").strip()
+                    w2 = str(r.get("word_2") or r.get("noun_2") or "").strip()
+                    w3 = str(r.get("word_3") or r.get("noun_3") or "").strip()
+                    if not (w1 and w2 and w3):
+                        continue
+                    remote_runs.append({
+                        "id": int(r.get("id") or idx),
+                        "created_at": str(r.get("created_at") or ""),
+                        "funnel_mode": str(r.get("funnel_mode") or "triangulation"),
+                        "noun_1": w1,
+                        "noun_2": w2,
+                        "noun_3": w3,
+                        "domains_1": _split_domains(r.get("domains_1")),
+                        "domains_2": _split_domains(r.get("domains_2")),
+                        "domains_3": _split_domains(r.get("domains_3")),
+                        "primary_operator": str(r.get("primary_operator") or "FORGE").upper(),
+                        "secondary_operator": str(r.get("secondary_operator") or "").upper(),
+                        "tier_1": str(r.get("tier_1") or ""),
+                        "tier_2": str(r.get("tier_2") or ""),
+                        "tier_3": str(r.get("tier_3") or "")
+                    })
+                for c in data.get("candidates", []):
+                    noun = str(c.get("noun") or "").strip()
+                    if noun:
+                        remote_cands.append({
+                            "noun": noun,
+                            "assigned_domain": str(c.get("assigned_domain") or "General"),
+                            "times_seen": int(c.get("times_seen") or 1),
+                            "first_seen": str(c.get("first_seen") or "")
+                        })
+                return remote_runs, remote_cands
+        except Exception as e:
+            print(f"[Taxonomy] Sheets doGet fetch skipped ({e}); checking CSV/SQLite fallback.")
+
+    if LEDGER_CSV_URL:
+        try:
+            with urllib.request.urlopen(LEDGER_CSV_URL, timeout=7) as resp:
+                text = resp.read().decode("utf-8-sig")
+                reader = csv.DictReader(io.StringIO(text))
+                for idx, r in enumerate(reader, start=1):
+                    w1 = str(r.get("word_1") or r.get("noun_1") or "").strip()
+                    w2 = str(r.get("word_2") or r.get("noun_2") or "").strip()
+                    w3 = str(r.get("word_3") or r.get("noun_3") or "").strip()
+                    if not (w1 and w2 and w3):
+                        continue
+                    remote_runs.append({
+                        "id": int(r.get("id") or idx),
+                        "created_at": str(r.get("created_at") or ""),
+                        "funnel_mode": str(r.get("funnel_mode") or "triangulation"),
+                        "noun_1": w1,
+                        "noun_2": w2,
+                        "noun_3": w3,
+                        "domains_1": _split_domains(r.get("domains_1")),
+                        "domains_2": _split_domains(r.get("domains_2")),
+                        "domains_3": _split_domains(r.get("domains_3")),
+                        "primary_operator": str(r.get("primary_operator") or "FORGE").upper(),
+                        "secondary_operator": str(r.get("secondary_operator") or "").upper(),
+                        "tier_1": str(r.get("tier_1") or ""),
+                        "tier_2": str(r.get("tier_2") or ""),
+                        "tier_3": str(r.get("tier_3") or "")
+                    })
+        except Exception as e:
+            print(f"[Taxonomy] Remote ledger CSV fetch warning: {e}")
+
+    return remote_runs, remote_cands
+
+
 def get_ledger_data(limit=250):
-    """Returns recent interactions, candidate nouns, and summary stats for the /ledger UI."""
+    """Returns persistent Google Sheets + local SQLite interactions, candidate nouns, and summary stats."""
     init_db()
+    remote_runs, remote_cands = _fetch_remote_sheet_ledger()
+
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     try:
@@ -283,25 +373,19 @@ def get_ledger_data(limit=250):
             LIMIT ?
         """, (limit,)).fetchall()
 
-        interactions = []
-        operator_counts = defaultdict(int)
+        local_runs = []
         for r in rows:
-            d1 = json.loads(r["domains_1"]) if r["domains_1"] else []
-            d2 = json.loads(r["domains_2"]) if r["domains_2"] else []
-            d3 = json.loads(r["domains_3"]) if r["domains_3"] else []
-            op = (r["primary_operator"] or "FORGE").upper()
-            operator_counts[op] += 1
-            interactions.append({
+            local_runs.append({
                 "id": r["id"],
                 "created_at": r["created_at"],
                 "funnel_mode": r["funnel_mode"] or "triangulation",
                 "noun_1": r["noun_1"],
                 "noun_2": r["noun_2"],
                 "noun_3": r["noun_3"],
-                "domains_1": d1,
-                "domains_2": d2,
-                "domains_3": d3,
-                "primary_operator": op,
+                "domains_1": json.loads(r["domains_1"]) if r["domains_1"] else [],
+                "domains_2": json.loads(r["domains_2"]) if r["domains_2"] else [],
+                "domains_3": json.loads(r["domains_3"]) if r["domains_3"] else [],
+                "primary_operator": (r["primary_operator"] or "FORGE").upper(),
                 "secondary_operator": (r["secondary_operator"] or "").upper(),
                 "tier_1": r["tier_1"] or "",
                 "tier_2": r["tier_2"] or "",
@@ -314,7 +398,7 @@ def get_ledger_data(limit=250):
             ORDER BY times_seen DESC, first_seen DESC
             LIMIT ?
         """, (limit,)).fetchall()
-        candidates = [
+        local_cands = [
             {
                 "noun": c["noun"],
                 "assigned_domain": c["assigned_domain"],
@@ -323,66 +407,74 @@ def get_ledger_data(limit=250):
             }
             for c in cand_rows
         ]
-
-        total_count = conn.execute("SELECT COUNT(*) FROM interactions").fetchone()[0]
-        return {
-            "total_interactions": total_count,
-            "operator_counts": dict(operator_counts),
-            "interactions": interactions,
-            "candidates": candidates
-        }
     finally:
         conn.close()
+
+    # Merge remote Google Sheets rows with any local SQLite rows, deduplicating by timestamp + triad
+    seen_keys = set()
+    merged_runs = []
+    for item in (local_runs + remote_runs):
+        key = (
+            item["created_at"][:19],
+            item["noun_1"].lower(),
+            item["noun_2"].lower(),
+            item["noun_3"].lower()
+        )
+        if key not in seen_keys:
+            seen_keys.add(key)
+            merged_runs.append(item)
+
+    merged_runs.sort(key=lambda x: x["created_at"], reverse=True)
+    for idx, item in enumerate(merged_runs, start=1):
+        item["display_id"] = len(merged_runs) - idx + 1
+
+    operator_counts = defaultdict(int)
+    for item in merged_runs:
+        operator_counts[item["primary_operator"]] += 1
+
+    cand_map = {}
+    for c in (remote_cands + local_cands):
+        k = c["noun"].lower()
+        if k not in cand_map:
+            cand_map[k] = dict(c)
+        else:
+            cand_map[k]["times_seen"] = max(cand_map[k]["times_seen"], c["times_seen"])
+    merged_cands = sorted(cand_map.values(), key=lambda x: (-x["times_seen"], x["noun"]))
+
+    return {
+        "total_interactions": len(merged_runs),
+        "source": "google_sheets+sqlite" if remote_runs else "sqlite",
+        "operator_counts": dict(operator_counts),
+        "interactions": merged_runs[:limit],
+        "candidates": merged_cands[:limit]
+    }
 
 
 def export_ledger_csv(table="interactions"):
-    """Exports the SQLite interactions ledger or candidate_nouns table as a clean CSV string."""
-    init_db()
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
+    """Exports the persistent interactions ledger or candidate_nouns table as a clean CSV string."""
+    ledger = get_ledger_data(limit=5000)
     output = io.StringIO()
     writer = csv.writer(output)
 
-    try:
-        if table == "candidates":
-            rows = conn.execute("""
-                SELECT noun, assigned_domain, times_seen, first_seen
-                FROM candidate_nouns
-                ORDER BY times_seen DESC, first_seen DESC
-            """).fetchall()
-            writer.writerow(["noun", "assigned_domain", "times_seen", "first_seen"])
-            for r in rows:
-                writer.writerow([r["noun"], r["assigned_domain"], r["times_seen"], r["first_seen"]])
-        else:
-            rows = conn.execute("""
-                SELECT
-                    id, created_at, funnel_mode,
-                    noun_1, noun_2, noun_3,
-                    domains_1, domains_2, domains_3,
-                    primary_operator, secondary_operator,
-                    tier_1, tier_2, tier_3
-                FROM interactions
-                ORDER BY id DESC
-            """).fetchall()
+    if table == "candidates":
+        writer.writerow(["noun", "assigned_domain", "times_seen", "first_seen"])
+        for c in ledger["candidates"]:
+            writer.writerow([c["noun"], c["assigned_domain"], c["times_seen"], c["first_seen"]])
+    else:
+        writer.writerow([
+            "id", "created_at", "funnel_mode",
+            "word_1", "word_2", "word_3",
+            "domains_1", "domains_2", "domains_3",
+            "primary_operator", "secondary_operator",
+            "tier_1", "tier_2", "tier_3"
+        ])
+        for r in ledger["interactions"]:
             writer.writerow([
-                "id", "created_at", "funnel_mode",
-                "word_1", "word_2", "word_3",
-                "domains_1", "domains_2", "domains_3",
-                "primary_operator", "secondary_operator",
-                "tier_1", "tier_2", "tier_3"
+                r.get("display_id", r["id"]), r["created_at"], r["funnel_mode"],
+                r["noun_1"], r["noun_2"], r["noun_3"],
+                ", ".join(r["domains_1"]), ", ".join(r["domains_2"]), ", ".join(r["domains_3"]),
+                r["primary_operator"], r["secondary_operator"],
+                r["tier_1"], r["tier_2"], r["tier_3"]
             ])
-            for r in rows:
-                d1 = ", ".join(json.loads(r["domains_1"])) if r["domains_1"] else ""
-                d2 = ", ".join(json.loads(r["domains_2"])) if r["domains_2"] else ""
-                d3 = ", ".join(json.loads(r["domains_3"])) if r["domains_3"] else ""
-                writer.writerow([
-                    r["id"], r["created_at"], r["funnel_mode"] or "triangulation",
-                    r["noun_1"], r["noun_2"], r["noun_3"],
-                    d1, d2, d3,
-                    r["primary_operator"] or "", r["secondary_operator"] or "",
-                    r["tier_1"] or "", r["tier_2"] or "", r["tier_3"] or ""
-                ])
-    finally:
-        conn.close()
 
     return output.getvalue()
