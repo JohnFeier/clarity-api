@@ -2,12 +2,20 @@ import openai
 import os
 import json
 import base64
+import textwrap
 import requests
 from datetime import datetime, timezone
 from io import BytesIO
+from urllib.parse import urlencode
 from flask import Flask, request, jsonify, make_response, render_template, Response, send_file
 from flask_cors import CORS
 from dotenv import load_dotenv
+
+try:
+    from PIL import Image, ImageDraw, ImageFont
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
 
 # 1. IMPORT YOUR ENGINES
 from context_engine import run_clarity_funnel
@@ -37,6 +45,50 @@ def add_cors_headers(response):
 
 print("🚀 Flask app starting with Logic Funnel engine...", flush=True)
 
+
+def _lookup_triad_record(w1, w2, w3):
+    """Finds a matching triad in the persistent ledger if available."""
+    if not (w1 and w2 and w3):
+        return None
+    try:
+        ledger = get_ledger_data(limit=250)
+        return next(
+            (
+                r for r in ledger.get("interactions", [])
+                if r["noun_1"].lower() == w1.lower()
+                and r["noun_2"].lower() == w2.lower()
+                and r["noun_3"].lower() == w3.lower()
+            ),
+            None
+        )
+    except Exception as e:
+        print(f"[OG Lookup] Skipped: {e}", flush=True)
+        return None
+
+
+def _load_pil_font(size, bold=False):
+    """Loads a clean TrueType font on Linux/Render with fallback to PIL default."""
+    candidates = (
+        [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        ]
+        if bold
+        else [
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+        ]
+    )
+    for path in candidates:
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size=size)
+            except Exception:
+                pass
+    return ImageFont.load_default()
+
+
 # 4. PAGE ROUTES
 @app.route("/")
 def index():
@@ -56,36 +108,110 @@ def results():
     og_description = "Triangulate any three concepts through a 31-domain taxonomy and 8 structural operators."
     og_url = request.url
 
+    base_root = request.url_root.rstrip("/")
+    og_image_url = f"{base_root}/og-image"
+
     if w1 and w2 and w3:
+        qs = urlencode({"w1": w1, "w2": w2, "w3": w3})
+        og_image_url = f"{base_root}/og-image?{qs}"
         og_title = f"Context Finder: {w1} • {w2} • {w3}"
-        try:
-            ledger = get_ledger_data(limit=250)
-            match = next(
-                (
-                    r for r in ledger.get("interactions", [])
-                    if r["noun_1"].lower() == w1.lower()
-                    and r["noun_2"].lower() == w2.lower()
-                    and r["noun_3"].lower() == w3.lower()
-                ),
-                None
-            )
-            if match and match.get("tier_3"):
-                op_label = match.get("primary_operator", "FORGE")
-                if match.get("secondary_operator"):
-                    op_label = f"{op_label} → {match['secondary_operator']}"
-                og_title = f"{w1} • {w2} • {w3} ({op_label})"
-                og_description = match["tier_3"][:240]
-            else:
-                og_description = f"Explore the three-tier synthesis and Radiance visual interpretation of {w1}, {w2}, and {w3}."
-        except Exception as e:
-            print(f"[OG Meta] Lookup skipped: {e}", flush=True)
+        match = _lookup_triad_record(w1, w2, w3)
+        if match and match.get("tier_3"):
+            op_label = match.get("primary_operator", "FORGE")
+            if match.get("secondary_operator"):
+                op_label = f"{op_label} → {match['secondary_operator']}"
+            og_title = f"{w1} • {w2} • {w3} ({op_label})"
+            og_description = match["tier_3"][:240]
+        else:
+            og_description = f"Explore the three-tier synthesis and Radiance visual interpretation of {w1}, {w2}, and {w3}."
 
     return render_template(
         "results.html",
         og_title=og_title,
         og_description=og_description,
-        og_url=og_url
+        og_url=og_url,
+        og_image_url=og_image_url
     )
+
+@app.route("/og-image")
+def og_image():
+    if not PIL_AVAILABLE:
+        return jsonify({"error": "Pillow is not installed"}), 501
+
+    w1 = (request.args.get("w1") or "").strip()
+    w2 = (request.args.get("w2") or "").strip()
+    w3 = (request.args.get("w3") or "").strip()
+
+    op_badge = "CLARITY & RADIANCE ENGINE"
+    triad_line = "Context Finder"
+    synth_text = "Triangulate any three concepts through a 31-domain semantic taxonomy and 8 structural operators."
+
+    if w1 and w2 and w3:
+        triad_line = f"{w1}  •  {w2}  •  {w3}"
+        match = _lookup_triad_record(w1, w2, w3)
+        if match:
+            p_op = match.get("primary_operator", "FORGE")
+            s_op = match.get("secondary_operator", "")
+            op_badge = f"{p_op}  →  {s_op}" if s_op else f"OPERATOR: {p_op}"
+            if match.get("tier_3"):
+                synth_text = match["tier_3"]
+        else:
+            op_badge = "TRIADIC SYNTHESIS"
+            synth_text = f"Pairwise intersections, converging tension, and core synthesis across {w1}, {w2}, and {w3}."
+
+    # Render 1200x630 Open Graph Card
+    W, H = 1200, 630
+    img = Image.new("RGB", (W, H), color=(0, 77, 77))  # #004d4d deep teal
+    draw = ImageDraw.Draw(img)
+
+    # Outer gold border & inner subtle frame
+    draw.rectangle([24, 24, W - 24, H - 24], outline=(212, 175, 55), width=3)
+    draw.rectangle([36, 36, W - 36, H - 36], outline=(0, 115, 115), width=1)
+
+    font_badge = _load_pil_font(22, bold=True)
+    font_triad = _load_pil_font(44, bold=True)
+    font_body = _load_pil_font(29, bold=False)
+    font_footer = _load_pil_font(20, bold=True)
+
+    # Top Operator Pill
+    badge_text = op_badge.upper()
+    bbox = draw.textbbox((0, 0), badge_text, font=font_badge)
+    bw = bbox[2] - bbox[0]
+    draw.rounded_rectangle([68, 64, 68 + bw + 36, 110], radius=18, fill=(0, 56, 56), outline=(212, 175, 55), width=2)
+    draw.text((86, 74), badge_text, fill=(212, 175, 55), font=font_badge)
+
+    # Triad Headline (auto-scale if long)
+    if len(triad_line) > 38:
+        font_triad = _load_pil_font(34, bold=True)
+    elif len(triad_line) > 28:
+        font_triad = _load_pil_font(38, bold=True)
+    draw.text((68, 142), triad_line, fill=(255, 222, 173), font=font_triad)  # #ffdead Navajo white
+
+    # Gold Divider Line
+    draw.line([(68, 212), (W - 68, 212)], fill=(212, 175, 55), width=3)
+
+    # Tier 3 Synthesis Quote
+    quoted = f"“{synth_text.strip()}”"
+    wrapped_lines = textwrap.wrap(quoted, width=62)[:6]
+    if len(wrapped_lines) == 6 and not wrapped_lines[-1].endswith("”"):
+        wrapped_lines[-1] = wrapped_lines[-1].rstrip(".,; ") + "...”"
+
+    y_cursor = 242
+    for line in wrapped_lines:
+        draw.text((68, y_cursor), line, fill=(248, 244, 236), font=font_body)
+        y_cursor += 46
+
+    # Footer Bar
+    draw.line([(68, H - 86), (W - 68, H - 86)], fill=(0, 115, 115), width=2)
+    draw.text((68, H - 66), "CONTEXT FINDER  •  CLARITY & RADIANCE", fill=(212, 175, 55), font=font_footer)
+    draw.text((W - 350, H - 66), "clarity-api-7q68.onrender.com", fill=(195, 224, 224), font=font_footer)
+
+    buf = BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    buf.seek(0)
+    resp = send_file(buf, mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
 
 @app.route("/ledger")
 def ledger():
