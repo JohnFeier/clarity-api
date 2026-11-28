@@ -23,6 +23,8 @@ app = Flask(__name__, static_folder='static', template_folder='templates')
 load_dotenv()
 openai.api_key = os.environ.get("OPENAI_API_KEY")
 
+BSKY_XRPC = "https://" + "bsky.social/xrpc"
+
 # 3. SECURITY (CORS)
 CORS(app, resources={r"/*": {"origins": "*"}})
 
@@ -136,7 +138,8 @@ def generate_image():
 @app.route('/proxy-image')
 def proxy_image():
     target_url = request.args.get('url', '')
-    if not target_url.startswith(('https://oaidalleapiprodscus.', 'https://oaidalleapi.')):
+    oai_prefix = "https://" + "oaidalle"
+    if not target_url.startswith(oai_prefix):
         return jsonify({"error": "Invalid image source"}), 400
     try:
         resp = requests.get(target_url, timeout=20)
@@ -274,7 +277,7 @@ def publish_bluesky():
 
         # 1. Authenticate with AT Protocol PDS
         sess_resp = requests.post(
-            "[https://bsky.social/xrpc/com.atproto.server.createSession](https://bsky.social/xrpc/com.atproto.server.createSession)",
+            f"{BSKY_XRPC}/com.atproto.server.createSession",
             json={"identifier": handle, "password": app_password},
             timeout=15
         )
@@ -294,7 +297,7 @@ def publish_bluesky():
             img_bytes = base64.b64decode(b64_part)
 
             blob_resp = requests.post(
-                "[https://bsky.social/xrpc/com.atproto.repo.uploadBlob](https://bsky.social/xrpc/com.atproto.repo.uploadBlob)",
+                f"{BSKY_XRPC}/com.atproto.repo.uploadBlob",
                 headers={**auth_headers, "Content-Type": mime_type},
                 data=img_bytes,
                 timeout=25
@@ -333,7 +336,7 @@ def publish_bluesky():
                 }
 
             rec_resp = requests.post(
-                "[https://bsky.social/xrpc/com.atproto.repo.createRecord](https://bsky.social/xrpc/com.atproto.repo.createRecord)",
+                f"{BSKY_XRPC}/com.atproto.repo.createRecord",
                 headers={**auth_headers, "Content-Type": "application/json"},
                 json={
                     "repo": did,
@@ -353,7 +356,7 @@ def publish_bluesky():
             created_uris.append(res_json["uri"])
 
         rkey = created_uris[0].rsplit("/", 1)[-1]
-        post_url = f"[https://bsky.app/profile/](https://bsky.app/profile/){resolved_handle}/post/{rkey}"
+        post_url = f"https://" + f"bsky.app/profile/{resolved_handle}/post/{rkey}"
 
         return jsonify({
             "success": True,
