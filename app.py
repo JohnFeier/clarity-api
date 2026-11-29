@@ -4,6 +4,7 @@ import json
 import base64
 import textwrap
 import requests
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from io import BytesIO
 from urllib.parse import urlencode
