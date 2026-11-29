@@ -305,7 +305,9 @@ def _fetch_remote_sheet_ledger():
                         "secondary_operator": str(r.get("secondary_operator") or "").upper(),
                         "tier_1": str(r.get("tier_1") or ""),
                         "tier_2": str(r.get("tier_2") or ""),
-                        "tier_3": str(r.get("tier_3") or "")
+                        "tier_3": str(r.get("tier_3") or ""),
+                        "radiance_url": str(r.get("radiance_url") or ""),
+                        "radiance_lens": str(r.get("radiance_lens") or "")
                     })
                 for c in data.get("candidates", []):
                     noun = str(c.get("noun") or "").strip()
@@ -345,7 +347,9 @@ def _fetch_remote_sheet_ledger():
                         "secondary_operator": str(r.get("secondary_operator") or "").upper(),
                         "tier_1": str(r.get("tier_1") or ""),
                         "tier_2": str(r.get("tier_2") or ""),
-                        "tier_3": str(r.get("tier_3") or "")
+                        "tier_3": str(r.get("tier_3") or ""),
+                        "radiance_url": str(r.get("radiance_url") or ""),
+                        "radiance_lens": str(r.get("radiance_lens") or "")
                     })
         except Exception as e:
             print(f"[Taxonomy] Remote ledger CSV fetch warning: {e}")
@@ -455,6 +459,7 @@ def get_ledger_data(limit=250):
         "interactions": merged_runs[:limit],
         "candidates": merged_cands[:limit]
     }
+
 
 def export_ledger_csv(table="interactions"):
     """Exports the persistent interactions ledger or candidate_nouns table as a clean CSV string."""
