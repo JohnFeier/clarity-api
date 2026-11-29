@@ -664,16 +664,31 @@ def save_radiance_artwork():
         if not (w1 and w2 and w3 and image_url):
             return jsonify({"error": "Missing triad or image_url."}), 400
 
-        img_b64 = ""
+        raw_bytes = b""
         if image_url.startswith("data:image"):
-            img_b64 = image_url.split(",", 1)[1]
+            raw_bytes = base64.b64decode(image_url.split(",", 1)[1])
         else:
             img_resp = requests.get(image_url, timeout=20)
             if img_resp.ok:
-                img_b64 = base64.b64encode(img_resp.content).decode("utf-8")
+                raw_bytes = img_resp.content
+
+        # Compress to high-quality JPEG (~250 KB) so Apps Script webhook saves reliably
+        img_b64 = ""
+        ext = "png"
+        if raw_bytes and PIL_AVAILABLE:
+            pil_img = Image.open(BytesIO(raw_bytes)).convert("RGB")
+            out_buf = BytesIO()
+            pil_img.save(out_buf, format="JPEG", quality=85, optimize=True)
+            img_b64 = base64.b64encode(out_buf.getvalue()).decode("utf-8")
+            ext = "jpg"
+        elif raw_bytes:
+            img_b64 = base64.b64encode(raw_bytes).decode("utf-8")
 
         webhook_url = os.environ.get("SHEETS_WEBHOOK_URL", "").strip()
         saved_url = image_url
+
+        if not webhook_url:
+            print("⚠️ SHEETS_WEBHOOK_URL is empty on Render!", flush=True)
 
         if webhook_url and img_b64:
             payload = {
@@ -684,9 +699,10 @@ def save_radiance_artwork():
                 "radiance_lens": radiance_lens,
                 "radiance_prompt": radiance_prompt,
                 "image_base64": img_b64,
-                "filename": f"Radiance_{w1}_{w2}_{w3}.png".replace(" ", "_")
+                "filename": f"Radiance_{w1}_{w2}_{w3}.{ext}".replace(" ", "_")
             }
-            gs_resp = requests.post(webhook_url, json=payload, timeout=25)
+            gs_resp = requests.post(webhook_url, json=payload, timeout=30)
+            print(f"[Save Radiance] Sheets status={gs_resp.status_code} body={gs_resp.text[:200]}", flush=True)
             if gs_resp.ok:
                 res_json = gs_resp.json()
                 if res_json.get("drive_image_url"):
