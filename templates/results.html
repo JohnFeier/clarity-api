@@ -613,5 +613,178 @@
       });
     });
   </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getAuth,
+    onAuthStateChanged,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDCFQxw37naYKIgkiVO-TsqaRmLWcxSH2w",
+    authDomain: "clarity-28d13.firebaseapp.com",
+    projectId: "clarity-28d13",
+    storageBucket: "clarity-28d13.firebasestorage.app",
+    messagingSenderId: "706085666737",
+    appId: "1:706085666737:web:31002d812213ee24e68790",
+    measurementId: "G-BM69Z1LFQR"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  const authBtn = document.getElementById("cfAuthBtn");
+  const emailToggleBtn = document.getElementById("cfEmailAuthToggle");
+  const emailModal = document.getElementById("cfEmailModal");
+  const emailInput = document.getElementById("cfEmailInput");
+  const passwordInput = document.getElementById("cfPasswordInput");
+  const emailSignInBtn = document.getElementById("cfEmailSignInBtn");
+  const emailSignUpBtn = document.getElementById("cfEmailSignUpBtn");
+  const emailCloseBtn = document.getElementById("cfEmailCloseBtn");
+  const saveBtn = document.getElementById("saveFavoriteBtn");
+  const statusEl = document.getElementById("favoriteStatus");
+
+  onAuthStateChanged(auth, (user) => {
+    if (authBtn) {
+      authBtn.textContent = user
+        ? `Signed in: ${user.displayName || user.email || "Member"} (Sign Out)`
+        : "Sign In with Google";
+    }
+    if (emailToggleBtn) {
+      emailToggleBtn.style.display = user ? "none" : "";
+    }
+    if (user && emailModal) {
+      emailModal.style.display = "none";
+    }
+  });
+
+  authBtn?.addEventListener("click", async () => {
+    try {
+      if (auth.currentUser) {
+        await signOut(auth);
+        if (statusEl) statusEl.textContent = "Signed out.";
+      } else {
+        await signInWithPopup(auth, googleProvider);
+        if (statusEl) statusEl.textContent = "Signed in with Google.";
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Sign-in error: ${err.message}`;
+    }
+  });
+
+  emailToggleBtn?.addEventListener("click", () => {
+    if (emailModal) {
+      emailModal.style.display = emailModal.style.display === "none" ? "block" : "none";
+    }
+  });
+
+  emailCloseBtn?.addEventListener("click", () => {
+    if (emailModal) emailModal.style.display = "none";
+  });
+
+  emailSignInBtn?.addEventListener("click", async () => {
+    try {
+      await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      if (statusEl) statusEl.textContent = "Signed in.";
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Email sign-in error: ${err.message}`;
+    }
+  });
+
+  emailSignUpBtn?.addEventListener("click", async () => {
+    try {
+      await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      if (statusEl) statusEl.textContent = "Account created and signed in.";
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Sign-up error: ${err.message}`;
+    }
+  });
+
+  saveBtn?.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user) {
+      if (statusEl) statusEl.textContent = "Sign in first to save to My Collection.";
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const word1 = (params.get("w1") || localStorage.getItem("word_1") || "").trim();
+    const word2 = (params.get("w2") || localStorage.getItem("word_2") || "").trim();
+    const word3 = (params.get("w3") || localStorage.getItem("word_3") || "").trim();
+
+    const tier1 = (
+      document.getElementById("tier1")?.textContent ||
+      document.getElementById("summary1")?.textContent ||
+      localStorage.getItem("summary_1") ||
+      ""
+    ).trim();
+    const tier2 = (
+      document.getElementById("tier2")?.textContent ||
+      document.getElementById("summary2")?.textContent ||
+      localStorage.getItem("summary_2") ||
+      ""
+    ).trim();
+    const tier3 = (
+      document.getElementById("tier3")?.textContent ||
+      document.getElementById("summary3")?.textContent ||
+      localStorage.getItem("summary_3") ||
+      ""
+    ).trim();
+
+    const radianceUrl = (
+      window.__lastSavedRadianceUrl ||
+      localStorage.getItem("radiance_drive_url") ||
+      document.querySelector("#radianceImage, .radiance-art-img")?.getAttribute("src") ||
+      ""
+    ).trim();
+    const radianceLens = (
+      localStorage.getItem("radiance_lens") ||
+      document.getElementById("radianceLensLabel")?.textContent ||
+      ""
+    ).trim();
+
+    if (!(word1 && word2 && word3)) {
+      if (statusEl) statusEl.textContent = "Missing triad words to save.";
+      return;
+    }
+
+    try {
+      if (statusEl) statusEl.textContent = "Saving to My Collection...";
+      const token = await user.getIdToken();
+      const res = await fetch("/api/favorites/save", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          word_1: word1,
+          word_2: word2,
+          word_3: word3,
+          tier_1: tier1,
+          tier_2: tier2,
+          tier_3: tier3,
+          operator: (localStorage.getItem("primary_operator") || "").trim(),
+          radiance_url: radianceUrl,
+          radiance_lens: radianceLens
+        })
+      });
+      const data = await res.json();
+      if (statusEl) {
+        statusEl.textContent = res.ok
+          ? "Saved to My Collection."
+          : (data.message || "Could not save favorite.");
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Save error: ${err.message}`;
+    }
+  });
+</script>
 </body>
 </html>
