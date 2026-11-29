@@ -427,3 +427,278 @@ def publish_bluesky():
 
     try:
         data = request.get_json(force=True)
+        raw_posts = [str(p).strip() for p in data.get("posts", []) if str(p).strip()]
+        if not raw_posts:
+            return jsonify({"error": "No post text provided."}), 400
+
+        for idx, p in enumerate(raw_posts, start=1):
+            if len(p) > 300:
+                return jsonify({"error": f"Post {idx} is {len(p)} chars (Bluesky max is 300)."}), 400
+
+        image_data_url = (data.get("image_data_url") or "").strip()
+        alt_text = (data.get("alt_text") or "").strip()[:1000]
+
+        sess_resp = requests.post(
+            f"{BSKY_XRPC}/com.atproto.server.createSession",
+            json={"identifier": handle, "password": app_password},
+            timeout=15
+        )
+        if not sess_resp.ok:
+            return jsonify({"error": f"Bluesky auth failed: {sess_resp.text}"}), 401
+        session = sess_resp.json()
+        access_jwt = session["accessJwt"]
+        did = session["did"]
+        resolved_handle = session.get("handle", handle)
+        auth_headers = {"Authorization": f"Bearer {access_jwt}"}
+
+        first_embed = None
+        if image_data_url.startswith("data:image/"):
+            header_part, b64_part = image_data_url.split(",", 1)
+            mime_type = header_part.split(";")[0].replace("data:", "") or "image/jpeg"
+            img_bytes = base64.b64decode(b64_part)
+
+            blob_resp = requests.post(
+                f"{BSKY_XRPC}/com.atproto.repo.uploadBlob",
+                headers={**auth_headers, "Content-Type": mime_type},
+                data=img_bytes,
+                timeout=25
+            )
+            if not blob_resp.ok:
+                return jsonify({"error": f"Image upload failed: {blob_resp.text}"}), 502
+            blob_obj = blob_resp.json()["blob"]
+            first_embed = {
+                "$type": "app.bsky.embed.images",
+                "images": [{
+                    "alt": alt_text,
+                    "image": blob_obj,
+                    "aspectRatio": {"width": 1080, "height": 1350}
+                }]
+            }
+
+        root_ref = None
+        parent_ref = None
+        created_uris = []
+
+        for idx, text in enumerate(raw_posts):
+            now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+            record = {
+                "$type": "app.bsky.feed.post",
+                "text": text,
+                "createdAt": now_iso,
+                "langs": ["en"]
+            }
+            if idx == 0 and first_embed:
+                record["embed"] = first_embed
+            if idx > 0 and root_ref and parent_ref:
+                record["reply"] = {
+                    "root": root_ref,
+                    "parent": parent_ref
+                }
+
+            rec_resp = requests.post(
+                f"{BSKY_XRPC}/com.atproto.repo.createRecord",
+                headers={**auth_headers, "Content-Type": "application/json"},
+                json={
+                    "repo": did,
+                    "collection": "app.bsky.feed.post",
+                    "record": record
+                },
+                timeout=15
+            )
+            if not rec_resp.ok:
+                return jsonify({"error": f"Post {idx + 1} failed: {rec_resp.text}"}), 502
+
+            res_json = rec_resp.json()
+            ref = {"uri": res_json["uri"], "cid": res_json["cid"]}
+            if idx == 0:
+                root_ref = ref
+            parent_ref = ref
+            created_uris.append(res_json["uri"])
+
+        rkey = created_uris[0].rsplit("/", 1)[-1]
+        post_url = "https://" + f"bsky.app/profile/{resolved_handle}/post/{rkey}"
+
+        return jsonify({
+            "success": True,
+            "post_url": post_url,
+            "count": len(created_uris)
+        }), 200
+
+    except Exception as e:
+        print(f"🔥 Bluesky publish error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+# 6E. LIVE NEWS-TO-TRIAD EXTRACTOR & FREE RSS RADAR
+@app.route('/extract-triad', methods=['POST'])
+def extract_triad():
+    try:
+        data = request.get_json(force=True)
+        source_text = (data.get('text') or '').strip()
+        if not source_text:
+            return jsonify({"error": "Paste a headline, post, or paragraph first."}), 400
+
+        prompt = (
+            f"Text:\n{source_text[:1800]}\n\n"
+            "Extract the 3 most structurally distinct, high-tension nouns or short noun phrases "
+            "(1–3 words each) from this text so they can be triangulated in a conceptual synthesis engine.\n"
+            "Rules:\n"
+            "- Return ONLY valid JSON with a single key \"nouns\" containing an array of exactly 3 strings.\n"
+            "- Choose concrete concepts, actors, forces, or phenomena—avoid generic filler words.\n"
+            "- Example: {\"nouns\": [\"artificial intelligence\", \"labor market\", \"regulatory lag\"]}"
+        )
+
+        response = openai.ChatCompletion.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "You extract 3 distinct conceptual nouns or short noun phrases in strict JSON."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.4,
+            max_tokens=100
+        )
+
+        raw = response.choices[0].message["content"].strip()
+        if raw.startswith("```"):
+            raw = raw.strip("`").replace("json\n", "", 1).strip()
+        parsed = json.loads(raw)
+        nouns = [str(n).strip() for n in parsed.get("nouns", []) if str(n).strip()][:3]
+
+        if len(nouns) < 3:
+            return jsonify({"error": "Could not isolate three distinct concepts. Try a slightly longer snippet."}), 400
+
+        return jsonify({"nouns": nouns}), 200
+
+    except Exception as e:
+        print(f"🔥 Extract triad error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route('/api/news-feed', methods=['GET'])
+def api_news_feed():
+    feeds = [
+        ("NPR News", "https://" + "feeds.npr.org/1001/rss.xml"),
+        ("BBC World", "https://" + "feeds.bbci.co.uk/news/world/rss.xml"),
+        ("ScienceDaily", "https://" + "www.sciencedaily.com/rss/top/science.xml"),
+    ]
+    items = []
+    headers = {"User-Agent": "ContextFinder/1.0"}
+
+    for source_name, feed_url in feeds:
+        try:
+            resp = requests.get(feed_url, headers=headers, timeout=8)
+            if not resp.ok:
+                continue
+            root = ET.fromstring(resp.content)
+            for item in root.findall(".//item")[:4]:
+                title = (item.findtext("title") or "").strip()
+                desc = (item.findtext("description") or "").strip()
+                clean_desc = ""
+                in_tag = False
+                for ch in desc:
+                    if ch == "<":
+                        in_tag = True
+                    elif ch == ">":
+                        in_tag = False
+                    elif not in_tag:
+                        clean_desc += ch
+                clean_desc = " ".join(clean_desc.split())[:220]
+                if title:
+                    items.append({
+                        "source": source_name,
+                        "title": title,
+                        "summary": clean_desc
+                    })
+        except Exception as e:
+            print(f"[News Feed] Skipped {source_name}: {e}", flush=True)
+
+    return jsonify({"items": items[:10]}), 200
+
+# 7. LEDGER API & EXPORT ROUTES
+@app.route('/api/ledger', methods=['GET'])
+def api_ledger():
+    try:
+        data = get_ledger_data(limit=250)
+        return jsonify(data), 200
+    except Exception as e:
+        print(f"🔥 Ledger API error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/export-ledger', methods=['GET'])
+def export_ledger():
+    try:
+        csv_data = export_ledger_csv(table="interactions")
+        return Response(
+            csv_data,
+            mimetype="text/csv",
+            headers={"Content-Disposition": "attachment; filename=context_finder_ledger.csv"}
+        )
+    except Exception as e:
+        print(f"🔥 Ledger export error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/export-candidates', methods=['GET'])
+def export_candidates():
+    try:
+        csv_data = export_ledger_csv(table="candidates")
+        return Response(
+            csv_data,
+            mimetype="text/csv",
+            headers={"Content-Disposition": "attachment; filename=context_finder_candidates.csv"}
+        )
+    except Exception as e:
+        print(f"🔥 Candidate export error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+# 7B. RADIANCE GALLERY PERSISTENCE
+@app.route('/api/ledger/save-radiance', methods=['POST'])
+def save_radiance_artwork():
+    try:
+        data = request.get_json(force=True)
+        w1 = (data.get('w1') or '').strip()
+        w2 = (data.get('w2') or '').strip()
+        w3 = (data.get('w3') or '').strip()
+        image_url = (data.get('image_url') or '').strip()
+        radiance_prompt = (data.get('radiance_prompt') or '').strip()
+        radiance_lens = (data.get('radiance_lens') or 'Mirror of Becoming').strip()
+
+        if not (w1 and w2 and w3 and image_url):
+            return jsonify({"error": "Missing triad or image_url."}), 400
+
+        img_b64 = ""
+        if image_url.startswith("data:image"):
+            img_b64 = image_url.split(",", 1)[1]
+        else:
+            img_resp = requests.get(image_url, timeout=20)
+            if img_resp.ok:
+                img_b64 = base64.b64encode(img_resp.content).decode("utf-8")
+
+        webhook_url = os.environ.get("SHEETS_WEBHOOK_URL", "").strip()
+        saved_url = image_url
+
+        if webhook_url and img_b64:
+            payload = {
+                "action": "save_radiance_art",
+                "noun_1": w1,
+                "noun_2": w2,
+                "noun_3": w3,
+                "radiance_lens": radiance_lens,
+                "radiance_prompt": radiance_prompt,
+                "image_base64": img_b64,
+                "filename": f"Radiance_{w1}_{w2}_{w3}.png".replace(" ", "_")
+            }
+            gs_resp = requests.post(webhook_url, json=payload, timeout=25)
+            if gs_resp.ok:
+                res_json = gs_resp.json()
+                if res_json.get("drive_image_url"):
+                    saved_url = res_json["drive_image_url"]
+
+        return jsonify({"status": "saved", "image_url": saved_url}), 200
+
+    except Exception as e:
+        print(f"🔥 Save Radiance error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+# 8. START THE SERVER
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port, debug=True)
