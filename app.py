@@ -527,6 +527,92 @@ def publish_bluesky():
         print(f"🔥 Bluesky publish error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
+# 6E. LIVE NEWS-TO-TRIAD EXTRACTOR & FREE RSS RADAR
+@app.route('/extract-triad', methods=['POST'])
+def extract_triad():
+    try:
+        data = request.get_json(force=True)
+        source_text = (data.get('text') or '').strip()
+        if not source_text:
+            return jsonify({"error": "Paste a headline, post, or paragraph first."}), 400
+
+        prompt = (
+            f"Text:\n{source_text[:1800]}\n\n"
+            "Extract the 3 most structurally distinct, high-tension nouns or short noun phrases "
+            "(1–3 words each) from this text so they can be triangulated in a conceptual synthesis engine.\n"
+            "Rules:\n"
+            "- Return ONLY valid JSON with a single key \"nouns\" containing an array of exactly 3 strings.\n"
+            "- Choose concrete concepts, actors, forces, or phenomena—avoid generic filler words.\n"
+            "- Example: {\"nouns\": [\"artificial intelligence\", \"labor market\", \"regulatory lag\"]}"
+        )
+
+        response = openai.ChatCompletion.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "You extract 3 distinct conceptual nouns or short noun phrases in strict JSON."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.4,
+            max_tokens=100
+        )
+
+        raw = response.choices[0].message["content"].strip()
+        if raw.startswith("```"):
+            raw = raw.strip("`").replace("json\n", "", 1).strip()
+        parsed = json.loads(raw)
+        nouns = [str(n).strip() for n in parsed.get("nouns", []) if str(n).strip()][:3]
+
+        if len(nouns) < 3:
+            return jsonify({"error": "Could not isolate three distinct concepts. Try a slightly longer snippet."}), 400
+
+        return jsonify({"nouns": nouns}), 200
+
+    except Exception as e:
+        print(f"🔥 Extract triad error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route('/api/news-feed', methods=['GET'])
+def api_news_feed():
+    feeds = [
+        ("NPR News", "https://" + "feeds.npr.org/1001/rss.xml"),
+        ("BBC World", "https://" + "feeds.bbci.co.uk/news/world/rss.xml"),
+        ("ScienceDaily", "https://" + "[www.sciencedaily.com/rss/top/science.xml](https://www.sciencedaily.com/rss/top/science.xml)"),
+    ]
+    items = []
+    headers = {"User-Agent": "ContextFinder/1.0"}
+
+    for source_name, feed_url in feeds:
+        try:
+            resp = requests.get(feed_url, headers=headers, timeout=8)
+            if not resp.ok:
+                continue
+            root = ET.fromstring(resp.content)
+            for item in root.findall(".//item")[:4]:
+                title = (item.findtext("title") or "").strip()
+                desc = (item.findtext("description") or "").strip()
+                # Strip basic HTML tags from RSS summaries
+                clean_desc = ""
+                in_tag = False
+                for ch in desc:
+                    if ch == "<":
+                        in_tag = True
+                    elif ch == ">":
+                        in_tag = False
+                    elif not in_tag:
+                        clean_desc += ch
+                clean_desc = " ".join(clean_desc.split())[:220]
+                if title:
+                    items.append({
+                        "source": source_name,
+                        "title": title,
+                        "summary": clean_desc
+                    })
+        except Exception as e:
+            print(f"[News Feed] Skipped {source_name}: {e}", flush=True)
+
+    return jsonify({"items": items[:10]}), 200
+
 # 7. LEDGER API & EXPORT ROUTES
 @app.route('/api/ledger', methods=['GET'])
 def api_ledger():
