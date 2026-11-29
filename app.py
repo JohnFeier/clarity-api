@@ -650,6 +650,57 @@ def export_candidates():
         print(f"🔥 Candidate export error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
+# 7B. RADIANCE GALLERY PERSISTENCE
+@app.route('/api/ledger/save-radiance', methods=['POST'])
+def save_radiance_artwork():
+    try:
+        data = request.get_json(force=True)
+        w1 = (data.get('w1') or '').strip()
+        w2 = (data.get('w2') or '').strip()
+        w3 = (data.get('w3') or '').strip()
+        image_url = (data.get('image_url') or '').strip()
+        radiance_prompt = (data.get('radiance_prompt') or '').strip()
+        radiance_lens = (data.get('radiance_lens') or 'Mirror of Becoming').strip()
+
+        if not (w1 and w2 and w3 and image_url):
+            return jsonify({"error": "Missing triad or image_url."}), 400
+
+        # Download the image bytes so Apps Script can archive it permanently in Google Drive
+        img_b64 = ""
+        if image_url.startswith("data:image"):
+            img_b64 = image_url.split(",", 1)[1]
+        else:
+            img_resp = requests.get(image_url, timeout=20)
+            if img_resp.ok:
+                import base64
+                img_b64 = base64.b64encode(img_resp.content).decode("utf-8")
+
+        webhook_url = os.environ.get("GOOGLE_SHEETS_WEBHOOK_URL", "").strip()
+        saved_url = image_url
+
+        if webhook_url and img_b64:
+            payload = {
+                "action": "save_radiance_art",
+                "noun_1": w1,
+                "noun_2": w2,
+                "noun_3": w3,
+                "radiance_lens": radiance_lens,
+                "radiance_prompt": radiance_prompt,
+                "image_base64": img_b64,
+                "filename": f"Radiance_{w1}_{w2}_{w3}.png".replace(" ", "_")
+            }
+            gs_resp = requests.post(webhook_url, json=payload, timeout=25)
+            if gs_resp.ok:
+                res_json = gs_resp.json()
+                if res_json.get("drive_image_url"):
+                    saved_url = res_json["drive_image_url"]
+
+        return jsonify({"status": "saved", "image_url": saved_url}), 200
+
+    except Exception as e:
+        print(f"🔥 Save Radiance error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
 # 8. START THE SERVER
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
