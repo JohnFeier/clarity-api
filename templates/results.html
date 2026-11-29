@@ -62,6 +62,22 @@
       <button type="button" id="share-url-btn" class="secondary-button" style="padding:.4rem .85rem;font-size:.85rem;">Copy Shareable Link</button>
       <a id="tweak-nouns-link" href="/home" class="secondary-button" style="padding:.4rem .85rem;font-size:.85rem;">Tweak Nouns</a>
     </div>
+
+    <div id="cfAuthBar" class="cf-auth-bar">
+      <button type="button" id="cfAuthBtn">Sign In with Google</button>
+      <button type="button" id="cfEmailAuthToggle">Email Sign In</button>
+      <button type="button" id="saveFavoriteBtn">Save to My Collection</button>
+      <span id="favoriteStatus" role="status" aria-live="polite"></span>
+    </div>
+
+    <!-- Optional compact Email/Password modal/panel -->
+    <div id="cfEmailModal" style="display:none; margin-top:8px;">
+      <input type="email" id="cfEmailInput" placeholder="Email address" autocomplete="email">
+      <input type="password" id="cfPasswordInput" placeholder="Password (6+ chars)" autocomplete="current-password">
+      <button type="button" id="cfEmailSignInBtn">Sign In</button>
+      <button type="button" id="cfEmailSignUpBtn">Create Account</button>
+      <button type="button" id="cfEmailCloseBtn">Close</button>
+    </div>
   </div>
 
   <div class="results-card">
