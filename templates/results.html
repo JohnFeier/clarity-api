@@ -512,7 +512,7 @@
         });
       });
 
-      radBtn.addEventListener('click', async () => {
+     radBtn.addEventListener('click', async () => {
         const activeLens = selectedLens;
         const activeOp = selectedOp;
         const loader = document.getElementById('image-loading');
@@ -535,6 +535,27 @@
           latestImageState = { url, op: activeOp, lens: activeLens };
           document.getElementById('single-attach-wrap').style.display = 'flex';
           document.getElementById('thread-attach-wrap').style.display = 'flex';
+
+          // Archive artwork permanently to Google Drive & Master Ledger in the background
+          const qParams = new URLSearchParams(window.location.search);
+          const triadW1 = qParams.get('w1') || localStorage.getItem('w1') || '';
+          const triadW2 = qParams.get('w2') || localStorage.getItem('w2') || '';
+          const triadW3 = qParams.get('w3') || localStorage.getItem('w3') || '';
+
+          if (triadW1 && triadW2 && triadW3 && url) {
+            fetch('/api/ledger/save-radiance', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                w1: triadW1,
+                w2: triadW2,
+                w3: triadW3,
+                image_url: url,
+                radiance_prompt: tier3,
+                radiance_lens: activeLens
+              })
+            }).catch(err => console.warn('Radiance gallery archive note:', err));
+          }
 
           box.innerHTML = `
             <img src="${url}" alt="Radiance (${activeLens})" style="max-width:100%;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.3);" />
