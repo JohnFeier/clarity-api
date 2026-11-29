@@ -389,7 +389,9 @@ def get_ledger_data(limit=250):
                 "secondary_operator": (r["secondary_operator"] or "").upper(),
                 "tier_1": r["tier_1"] or "",
                 "tier_2": r["tier_2"] or "",
-                "tier_3": r["tier_3"] or ""
+                "tier_3": r["tier_3"] or "",
+                "radiance_url": "",
+                "radiance_lens": ""
             })
 
         cand_rows = conn.execute("""
@@ -410,19 +412,24 @@ def get_ledger_data(limit=250):
     finally:
         conn.close()
 
-    # Merge remote Google Sheets rows with any local SQLite rows, deduplicating by timestamp + triad
-    seen_keys = set()
+    # Merge remote Google Sheets rows with local SQLite rows, preserving Radiance artwork metadata
+    seen_map = {}
     merged_runs = []
-    for item in (local_runs + remote_runs):
+    for item in (remote_runs + local_runs):
         key = (
             item["created_at"][:19],
             item["noun_1"].lower(),
             item["noun_2"].lower(),
             item["noun_3"].lower()
         )
-        if key not in seen_keys:
-            seen_keys.add(key)
+        if key not in seen_map:
+            seen_map[key] = item
             merged_runs.append(item)
+        else:
+            existing = seen_map[key]
+            if not existing.get("radiance_url") and item.get("radiance_url"):
+                existing["radiance_url"] = item["radiance_url"]
+                existing["radiance_lens"] = item.get("radiance_lens", "")
 
     merged_runs.sort(key=lambda x: x["created_at"], reverse=True)
     for idx, item in enumerate(merged_runs, start=1):
@@ -448,7 +455,6 @@ def get_ledger_data(limit=250):
         "interactions": merged_runs[:limit],
         "candidates": merged_cands[:limit]
     }
-
 
 def export_ledger_csv(table="interactions"):
     """Exports the persistent interactions ledger or candidate_nouns table as a clean CSV string."""
