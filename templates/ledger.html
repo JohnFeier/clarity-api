@@ -695,5 +695,135 @@
       }
     });
   </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getAuth,
+    onAuthStateChanged,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDCFQxw37naYKIgkiVO-TsqaRmLWcxSH2w",
+    authDomain: "clarity-28d13.firebaseapp.com",
+    projectId: "clarity-28d13",
+    storageBucket: "clarity-28d13.firebasestorage.app",
+    messagingSenderId: "706085666737",
+    appId: "1:706085666737:web:31002d812213ee24e68790",
+    measurementId: "G-BM69Z1LFQR"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  const tabBtn = document.getElementById("tabMyCollection");
+  const sectionEl = document.getElementById("myCollectionSection");
+  const listEl = document.getElementById("myCollectionList");
+  const ledgerAuthBtn = document.getElementById("ledgerAuthBtn");
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  async function renderMyCollection(user) {
+    if (!listEl) return;
+    if (!user) {
+      listEl.innerHTML = "<p>Sign in to view your saved syntheses and Radiance visuals.</p>";
+      return;
+    }
+    listEl.innerHTML = "<p>Loading your collection...</p>";
+    const token = await user.getIdToken();
+    const res = await fetch("/api/favorites", {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await res.json();
+    const items = Array.isArray(data.favorites) ? data.favorites : [];
+
+    if (!items.length) {
+      listEl.innerHTML = "<p>No saved items yet. Click Save to My Collection on any synthesis result.</p>";
+      return;
+    }
+
+    listEl.innerHTML = items.map((item) => {
+      const w1 = escapeHtml(item.word_1);
+      const w2 = escapeHtml(item.word_2);
+      const w3 = escapeHtml(item.word_3);
+      const lens = item.radiance_lens ? `<span class="fav-lens">${escapeHtml(item.radiance_lens)}</span>` : "";
+      const imgHtml = item.radiance_url
+        ? `<img src="${escapeHtml(item.radiance_url)}" alt="${w1} ${w2} ${w3}" loading="lazy">`
+        : "";
+      const openUrl = `/results?w1=${encodeURIComponent(item.word_1 || "")}&w2=${encodeURIComponent(item.word_2 || "")}&w3=${encodeURIComponent(item.word_3 || "")}`;
+
+      return `
+        <article class="collection-card">
+          <div class="collection-card-head">
+            <h3>${w1} • ${w2} • ${w3}</h3>
+            ${lens}
+          </div>
+          ${imgHtml}
+          ${item.tier_1 ? `<p><strong>Tier 1:</strong> ${escapeHtml(item.tier_1)}</p>` : ""}
+          ${item.tier_2 ? `<p><strong>Tier 2:</strong> ${escapeHtml(item.tier_2)}</p>` : ""}
+          ${item.tier_3 ? `<p><strong>Tier 3:</strong> ${escapeHtml(item.tier_3)}</p>` : ""}
+          <div class="collection-card-actions">
+            <a href="${openUrl}">Open Triad</a>
+            <button type="button" data-delete-fav="${escapeHtml(item.id)}">Remove</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll("[data-delete-fav]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const favId = btn.getAttribute("data-delete-fav");
+        const freshToken = await user.getIdToken();
+        await fetch(`/api/favorites/${encodeURIComponent(favId)}`, {
+          method: "DELETE",
+          headers: { "Authorization": `Bearer ${freshToken}` }
+        });
+        renderMyCollection(user);
+      });
+    });
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (ledgerAuthBtn) {
+      ledgerAuthBtn.textContent = user
+        ? `Signed in: ${user.displayName || user.email || "Member"} (Sign Out)`
+        : "Sign In with Google";
+    }
+    if (sectionEl && sectionEl.style.display !== "none") {
+      renderMyCollection(user);
+    }
+  });
+
+  ledgerAuthBtn?.addEventListener("click", async () => {
+    try {
+      if (auth.currentUser) {
+        await signOut(auth);
+      } else {
+        await signInWithPopup(auth, googleProvider);
+      }
+    } catch (err) {
+      if (listEl) listEl.innerHTML = `<p>Sign-in error: ${escapeHtml(err.message)}</p>`;
+    }
+  });
+
+  tabBtn?.addEventListener("click", () => {
+    document.querySelectorAll(".ledger-tab-panel").forEach((panel) => {
+      panel.style.display = "none";
+    });
+    if (sectionEl) {
+      sectionEl.style.display = "block";
+    }
+    renderMyCollection(auth.currentUser);
+  });
+</script>
 </body>
 </html>
