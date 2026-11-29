@@ -31,6 +31,26 @@
     .cand-table th,.cand-table td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(0,128,128,.15);font-size:.9rem}
     .cand-table th{background:rgba(0,128,128,.12);color:#004d4d;font-weight:700}
 
+    /* Radiance Gallery */
+    .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:18px}
+    .art-card{background:#003838;border:2px solid #d4af37;border-radius:14px;overflow:hidden;color:#ffdead;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+    .art-img-wrap{position:relative;aspect-ratio:4/5;background:#002626;overflow:hidden;cursor:pointer}
+    .art-img-wrap img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s ease}
+    .art-img-wrap:hover img{transform:scale(1.03)}
+    .art-lens-pill{position:absolute;top:10px;left:10px;background:rgba(0,42,42,.88);border:1px solid #d4af37;color:#d4af37;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:12px}
+    .art-body{padding:14px;display:flex;flex-direction:column;flex:1}
+    .art-triad{font-size:1.02rem;font-weight:700;color:#ffdead;margin-bottom:6px}
+    .art-caption{font-size:.83rem;line-height:1.42;color:#c3e0e0;margin-bottom:12px;flex:1}
+    .art-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(212,175,55,.25);padding-top:9px;font-size:.78rem}
+    .art-link{color:#d4af37;font-weight:700;text-decoration:none}
+    .art-link:hover{text-decoration:underline}
+
+    /* Lightbox */
+    .lightbox{display:none;position:fixed;inset:0;background:rgba(0,22,22,.9);z-index:999;align-items:center;justify-content:center;padding:20px}
+    .lightbox.open{display:flex}
+    .lightbox-inner{max-width:680px;width:100%;background:#003838;border:2px solid #d4af37;border-radius:16px;padding:18px;color:#ffdead;text-align:center}
+    .lightbox-inner img{max-height:70vh;width:auto;max-width:100%;border-radius:10px;margin-bottom:12px}
+
     /* Constellation View */
     #constellation-panel{display:none}
     .constellation-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -58,12 +78,14 @@
     <div class="stats-row" id="stats-row">
       <span class="stat-pill" id="stat-total">Total Syntheses: 0</span>
       <span class="stat-pill" id="stat-cands">Candidate Nouns: 0</span>
+      <span class="stat-pill" id="stat-art">Radiance Works: 0</span>
       <span class="stat-pill" id="stat-top-op">Top Operator: —</span>
       <span class="stat-pill" id="stat-source">Sync: Loading...</span>
     </div>
 
     <div class="mode-tabs">
       <button type="button" class="tab-btn active" id="tab-runs">Synthesis Runs</button>
+      <button type="button" class="tab-btn" id="tab-gallery">Radiance Gallery</button>
       <button type="button" class="tab-btn" id="tab-cands">Candidate Nouns</button>
       <button type="button" class="tab-btn" id="tab-constellation">Domain Constellation</button>
     </div>
@@ -73,6 +95,7 @@
     <div class="op-filters" id="op-filters"></div>
 
     <div id="runs-panel"></div>
+    <div id="gallery-panel" style="display:none;"></div>
     <div id="cands-panel" style="display:none;"></div>
 
     <div id="constellation-panel">
@@ -91,6 +114,16 @@
         </div>
       </div>
       <div class="constellation-legend" id="constellation-legend"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal for Full-Size Radiance Art -->
+  <div class="lightbox" id="art-lightbox">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="Radiance Artwork" />
+      <div id="lightbox-title" style="font-size:1.15rem;font-weight:700;margin-bottom:6px;"></div>
+      <div id="lightbox-desc" style="font-size:.9rem;color:#c3e0e0;margin-bottom:14px;"></div>
+      <button type="button" class="tab-btn active" id="close-lightbox-btn">Close Exhibition View</button>
     </div>
   </div>
 
@@ -119,6 +152,7 @@
       let graphMode = "nouns";
 
       const runsPanel = document.getElementById('runs-panel');
+      const galleryPanel = document.getElementById('gallery-panel');
       const candsPanel = document.getElementById('cands-panel');
       const constPanel = document.getElementById('constellation-panel');
       const searchBox = document.getElementById('search-box');
@@ -143,7 +177,7 @@
             r.noun_1, r.noun_2, r.noun_3,
             ...(r.domains_1 || []), ...(r.domains_2 || []), ...(r.domains_3 || []),
             r.tier_1, r.tier_2, r.tier_3,
-            r.primary_operator, r.secondary_operator
+            r.primary_operator, r.secondary_operator, r.radiance_lens
           ].join(" ").toLowerCase();
           return hay.includes(q);
         });
@@ -163,6 +197,7 @@
             activeOp = btn.dataset.op;
             renderOpChips();
             if (activeTab === "runs") renderRuns();
+            if (activeTab === "gallery") renderGallery();
             if (activeTab === "constellation") buildAndStartGraph();
           });
         });
@@ -183,6 +218,7 @@
           const d3 = (r.domains_3 || []).join(", ") || "General";
           const qs = new URLSearchParams({ w1: r.noun_1, w2: r.noun_2, w3: r.noun_3 }).toString();
           const num = r.display_id || r.id || "";
+          const hasArt = r.radiance_url && r.radiance_url.startsWith("http");
 
           return `
             <div class="run-card">
@@ -197,12 +233,63 @@
               </div>
               <div class="run-synth">${escapeHtml(r.tier_3)}</div>
               <div class="run-footer">
-                <span>#${num} • ${escapeHtml(formatDate(r.created_at))}</span>
+                <span>#${num} • ${escapeHtml(formatDate(r.created_at))}${hasArt ? " • 🎨 Radiance Archived" : ""}</span>
                 <a href="/results?${qs}" class="secondary-button" style="padding:.35rem .8rem;font-size:.82rem;">Open Synthesis →</a>
               </div>
             </div>`;
         }).join("");
       }
+
+      function renderGallery() {
+        const works = getFilteredRuns().filter(r => r.radiance_url && r.radiance_url.startsWith("http"));
+        if (!works.length) {
+          galleryPanel.innerHTML = `
+            <div class="run-card" style="text-align:center;padding:28px;">
+              <p style="font-size:1.05rem;font-weight:700;color:#004d4d;margin-bottom:6px;">Radiance's Exhibition Hall is Ready</p>
+              <p style="color:#2c4a4a;font-size:.92rem;">Generate a Radiance scene on any synthesis results page and it will automatically hang here in permanent storage.</p>
+            </div>`;
+          return;
+        }
+
+        galleryPanel.innerHTML = `<div class="gallery-grid">` + works.map((r, idx) => {
+          const qs = new URLSearchParams({ w1: r.noun_1, w2: r.noun_2, w3: r.noun_3 }).toString();
+          const title = `${r.noun_1} • ${r.noun_2} • ${r.noun_3}`;
+          const lens = r.radiance_lens || "Mirror of Becoming";
+          return `
+            <div class="art-card">
+              <div class="art-img-wrap" data-idx="${idx}">
+                <img src="${escapeHtml(r.radiance_url)}" alt="${escapeHtml(title)}" loading="lazy" />
+                <span class="art-lens-pill">${escapeHtml(lens)}</span>
+              </div>
+              <div class="art-body">
+                <div class="art-triad">${escapeHtml(title)}</div>
+                <div class="art-caption">${escapeHtml(r.tier_3)}</div>
+                <div class="art-footer">
+                  <span>${escapeHtml(r.primary_operator || "FORGE")}</span>
+                  <a href="/results?${qs}" class="art-link">Open Triad →</a>
+                </div>
+              </div>
+            </div>`;
+        }).join("") + `</div>`;
+
+        galleryPanel.querySelectorAll('.art-img-wrap').forEach(el => {
+          el.addEventListener('click', () => {
+            const w = works[Number(el.dataset.idx)];
+            if (!w) return;
+            document.getElementById('lightbox-img').src = w.radiance_url;
+            document.getElementById('lightbox-title').textContent = `${w.noun_1} • ${w.noun_2} • ${w.noun_3}`;
+            document.getElementById('lightbox-desc').textContent = w.tier_3;
+            document.getElementById('art-lightbox').classList.add('open');
+          });
+        });
+      }
+
+      document.getElementById('close-lightbox-btn').addEventListener('click', () => {
+        document.getElementById('art-lightbox').classList.remove('open');
+      });
+      document.getElementById('art-lightbox').addEventListener('click', (e) => {
+        if (e.target.id === 'art-lightbox') e.target.classList.remove('open');
+      });
 
       function renderCandidates() {
         const q = searchBox.value.trim().toLowerCase();
@@ -259,17 +346,7 @@
 
         function ensureNode(id, label, op, domainInfo) {
           if (!nodeMap.has(id)) {
-            nodeMap.set(id, {
-              id,
-              label,
-              count: 0,
-              opCounts: {},
-              domains: new Set(),
-              x: 0,
-              y: 0,
-              vx: 0,
-              vy: 0
-            });
+            nodeMap.set(id, { id, label, count: 0, opCounts: {}, domains: new Set(), x: 0, y: 0, vx: 0, vy: 0 });
           }
           const n = nodeMap.get(id);
           n.count += 1;
@@ -323,9 +400,7 @@
         const cx = (rect.width || 840) / 2;
         const cy = (rect.height || 520) / 2;
 
-        const allNodes = Array.from(nodeMap.values())
-          .sort((a, b) => b.count - a.count)
-          .slice(0, 65);
+        const allNodes = Array.from(nodeMap.values()).sort((a, b) => b.count - a.count).slice(0, 65);
         const keptIds = new Set(allNodes.map(n => n.id));
 
         allNodes.forEach((n, idx) => {
@@ -367,7 +442,6 @@
         const cx = W / 2;
         const cy = H / 2;
 
-        // Node repulsion
         for (let i = 0; i < nodes.length; i++) {
           const a = nodes[i];
           for (let j = i + 1; j < nodes.length; j++) {
@@ -385,7 +459,6 @@
           }
         }
 
-        // Edge spring attraction
         edges.forEach(e => {
           const dx = e.target.x - e.source.x;
           const dy = e.target.y - e.source.y;
@@ -398,14 +471,13 @@
           e.target.vx -= fx; e.target.vy -= fy;
         });
 
-        // Center gravity & velocity damping
         nodes.forEach(n => {
           if (n === dragNode) return;
           n.vx += (cx - n.x) * 0.0045;
           n.vy += (cy - n.y) * 0.0045;
           n.vx *= 0.86;
           n.vy *= 0.86;
-          n.x = Math.max(n.radius + 14, Math.min(W - n.radius - 14, n.x + n.vx));
+          n.x = Math.max(n.radius + 32, Math.min(W - n.radius - 32, n.x + n.vx));
           n.y = Math.max(n.radius + 18, Math.min(H - n.radius - 36, n.y + n.vy));
         });
       }
@@ -416,14 +488,12 @@
         const H = rect.height || 520;
         ctx.clearRect(0, 0, W, H);
 
-        // Subtle radial starfield glow
         const grad = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W * 0.6);
         grad.addColorStop(0, "rgba(0, 128, 128, 0.22)");
         grad.addColorStop(1, "rgba(0, 35, 35, 0)");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, W, H);
 
-        // Edges
         edges.forEach(e => {
           const isHighlighted = hoverNode && (e.source === hoverNode || e.target === hoverNode);
           ctx.beginPath();
@@ -436,7 +506,6 @@
           ctx.stroke();
         });
 
-        // Nodes
         nodes.forEach(n => {
           const isHover = n === hoverNode;
           ctx.beginPath();
@@ -554,10 +623,12 @@
       function switchTab(tab) {
         activeTab = tab;
         document.getElementById('tab-runs').classList.toggle('active', tab === "runs");
+        document.getElementById('tab-gallery').classList.toggle('active', tab === "gallery");
         document.getElementById('tab-cands').classList.toggle('active', tab === "cands");
         document.getElementById('tab-constellation').classList.toggle('active', tab === "constellation");
 
         runsPanel.style.display = tab === "runs" ? "block" : "none";
+        galleryPanel.style.display = tab === "gallery" ? "block" : "none";
         candsPanel.style.display = tab === "cands" ? "block" : "none";
         constPanel.style.display = tab === "constellation" ? "block" : "none";
         opFiltersEl.style.display = tab === "cands" ? "none" : "flex";
@@ -565,6 +636,9 @@
         if (tab === "runs") {
           if (animFrame) cancelAnimationFrame(animFrame);
           renderRuns();
+        } else if (tab === "gallery") {
+          if (animFrame) cancelAnimationFrame(animFrame);
+          renderGallery();
         } else if (tab === "cands") {
           if (animFrame) cancelAnimationFrame(animFrame);
           renderCandidates();
@@ -574,11 +648,13 @@
       }
 
       document.getElementById('tab-runs').addEventListener('click', () => switchTab("runs"));
+      document.getElementById('tab-gallery').addEventListener('click', () => switchTab("gallery"));
       document.getElementById('tab-cands').addEventListener('click', () => switchTab("cands"));
       document.getElementById('tab-constellation').addEventListener('click', () => switchTab("constellation"));
 
       searchBox.addEventListener('input', () => {
         if (activeTab === "runs") renderRuns();
+        else if (activeTab === "gallery") renderGallery();
         else if (activeTab === "cands") renderCandidates();
         else buildAndStartGraph();
       });
@@ -587,8 +663,10 @@
         const res = await fetch('/api/ledger');
         ledgerData = await res.json();
 
+        const artCount = (ledgerData.interactions || []).filter(r => r.radiance_url && r.radiance_url.startsWith("http")).length;
         document.getElementById('stat-total').textContent = `Total Syntheses: ${ledgerData.total_interactions || 0}`;
         document.getElementById('stat-cands').textContent = `Candidate Nouns: ${(ledgerData.candidates || []).length}`;
+        document.getElementById('stat-art').textContent = `Radiance Works: ${artCount}`;
         document.getElementById('stat-source').textContent =
           ledgerData.source === "google_sheets+sqlite" ? "Sync: Google Sheets Live" : "Sync: Local SQLite";
 
