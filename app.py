@@ -714,7 +714,114 @@ def save_radiance_artwork():
         print(f"🔥 Save Radiance error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
+from functools import wraps
+from flask import jsonify, request
+import firebase_admin
+from firebase_admin import auth, credentials, firestore
+
+# Initialize Firebase Admin once using Render env var or local service account file
+if not firebase_admin._apps:
+    cred_json = os.environ.get("FIREBASE_CREDENTIALS_JSON", "").strip()
+    cred_path = os.environ.get("FIREBASE_CREDENTIALS_PATH", "").strip()
+    if cred_json:
+        cred = credentials.Certificate(json.loads(cred_json))
+        firebase_admin.initialize_app(cred)
+    elif cred_path and os.path.exists(cred_path):
+        cred = credentials.Certificate(cred_path)
+        firebase_admin.initialize_app(cred)
+    else:
+        firebase_admin.initialize_app()
+
+db = firestore.client()
+
+
+def require_firebase_user(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return jsonify({"status": "error", "message": "Missing Bearer token"}), 401
+        id_token = auth_header.split("Bearer ", 1)[1].strip()
+        try:
+            decoded = auth.verify_id_token(id_token)
+            request.firebase_user = decoded
+        except Exception as exc:
+            return jsonify({"status": "error", "message": f"Invalid token: {exc}"}), 401
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def _user_favorites_col(uid: str):
+    return db.collection("users").document(uid).collection("favorites")
+
+
+@app.route("/api/favorites", methods=["GET"])
+@require_firebase_user
+def list_favorites():
+    uid = request.firebase_user["uid"]
+    docs = (
+        _user_favorites_col(uid)
+        .order_by("saved_at", direction=firestore.Query.DESCENDING)
+        .limit(200)
+        .stream()
+    )
+    items = []
+    for doc in docs:
+        data = doc.to_dict() or {}
+        data["id"] = doc.id
+        items.append(data)
+    return jsonify({"status": "ok", "favorites": items})
+
+
+@app.route("/api/favorites/save", methods=["POST"])
+@require_firebase_user
+def save_favorite():
+    uid = request.firebase_user["uid"]
+    payload = request.get_json(force=True, silent=True) or {}
+
+    word_1 = (payload.get("word_1") or "").strip()
+    word_2 = (payload.get("word_2") or "").strip()
+    word_3 = (payload.get("word_3") or "").strip()
+    tier_1 = (payload.get("tier_1") or "").strip()
+    tier_2 = (payload.get("tier_2") or "").strip()
+    tier_3 = (payload.get("tier_3") or "").strip()
+    operator = (payload.get("operator") or "").strip()
+    radiance_url = (payload.get("radiance_url") or "").strip()
+    radiance_lens = (payload.get("radiance_lens") or "").strip()
+
+    if not (word_1 and word_2 and word_3):
+        return jsonify({"status": "error", "message": "Triad words are required"}), 400
+
+    record = {
+        "word_1": word_1,
+        "word_2": word_2,
+        "word_3": word_3,
+        "tier_1": tier_1,
+        "tier_2": tier_2,
+        "tier_3": tier_3,
+        "operator": operator,
+        "radiance_url": radiance_url,
+        "radiance_lens": radiance_lens,
+        "saved_at": firestore.SERVER_TIMESTAMP,
+    }
+    doc_ref = _user_favorites_col(uid).document()
+    doc_ref.set(record)
+    return jsonify({"status": "ok", "id": doc_ref.id})
+
+
+@app.route("/api/favorites/<fav_id>", methods=["DELETE"])
+@require_firebase_user
+def delete_favorite(fav_id):
+    uid = request.firebase_user["uid"]
+    doc_ref = _user_favorites_col(uid).document(fav_id)
+    if not doc_ref.get().exists:
+        return jsonify({"status": "error", "message": "Favorite not found"}), 404
+    doc_ref.delete()
+    return jsonify({"status": "ok", "id": fav_id})
+
+
 # 8. START THE SERVER
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port, debug=True)
+
