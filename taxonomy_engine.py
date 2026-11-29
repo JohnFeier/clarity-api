@@ -152,4 +152,340 @@ def _classify_unknown_noun(noun):
             temperature=0.0,
             max_tokens=20
         )
-        choice = response.choices[0].message["content"].
+        choice = response.choices[0].message["content"].strip()
+        matched = next((g for g in sorted_groups if g.lower() == choice.lower()), "General")
+    except Exception as e:
+        print(f"[Taxonomy] Dynamic classification fallback for '{noun}': {e}")
+        matched = "General"
+
+    try:
+        init_db()
+        conn = sqlite3.connect(DB_PATH)
+        now = datetime.now(timezone.utc).isoformat()
+        conn.execute("""
+            INSERT INTO candidate_nouns (noun, assigned_domain, times_seen, first_seen)
+            VALUES (?, ?, 1, ?)
+            ON CONFLICT(noun) DO UPDATE SET times_seen = times_seen + 1
+        """, (noun.lower(), matched, now))
+        conn.commit()
+        conn.close()
+
+        _post_to_sheets({
+            "table": "candidates",
+            "noun": noun.lower(),
+            "assigned_domain": matched,
+            "first_seen": now
+        })
+    except Exception as db_err:
+        print(f"[Taxonomy] Candidate noun log skipped: {db_err}")
+
+    return [matched]
+
+
+def lookup_nouns(nouns):
+    """Returns structural metadata for each input word from Google_Sheet_for_Kumu.csv."""
+    load_taxonomy()
+    results = []
+    for raw in nouns:
+        clean = raw.strip()
+        key = clean.lower()
+        if key in _NOUN_TO_GROUPS:
+            domains = sorted(_NOUN_TO_GROUPS[key])
+            source = "kumu_taxonomy"
+        else:
+            domains = _classify_unknown_noun(clean)
+            source = "dynamic_candidate"
+
+        results.append({
+            "noun": clean,
+            "domains": domains,
+            "is_bridge": len(domains) > 1,
+            "source": source
+        })
+    return results
+
+
+def log_interaction(
+    noun_profiles,
+    tier_1,
+    tier_2,
+    tier_3,
+    primary_operator="FORGE",
+    secondary_operator="",
+    funnel_mode="triangulation"
+):
+    """Records the triad, funnel mode, horizontal domain coordinates, vertical verb operators, and synthesis."""
+    try:
+        init_db()
+        conn = sqlite3.connect(DB_PATH)
+        now = datetime.now(timezone.utc).isoformat()
+        cur = conn.execute("""
+            INSERT INTO interactions (
+                created_at, funnel_mode, noun_1, noun_2, noun_3,
+                domains_1, domains_2, domains_3,
+                primary_operator, secondary_operator,
+                tier_1, tier_2, tier_3
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            now,
+            funnel_mode,
+            noun_profiles[0]["noun"],
+            noun_profiles[1]["noun"],
+            noun_profiles[2]["noun"],
+            json.dumps(noun_profiles[0]["domains"]),
+            json.dumps(noun_profiles[1]["domains"]),
+            json.dumps(noun_profiles[2]["domains"]),
+            primary_operator,
+            secondary_operator,
+            tier_1,
+            tier_2,
+            tier_3
+        ))
+        row_id = cur.lastrowid
+        conn.commit()
+        conn.close()
+
+        _post_to_sheets({
+            "table": "interactions",
+            "id": row_id,
+            "created_at": now,
+            "funnel_mode": funnel_mode,
+            "word_1": noun_profiles[0]["noun"],
+            "word_2": noun_profiles[1]["noun"],
+            "word_3": noun_profiles[2]["noun"],
+            "domains_1": ", ".join(noun_profiles[0]["domains"]),
+            "domains_2": ", ".join(noun_profiles[1]["domains"]),
+            "domains_3": ", ".join(noun_profiles[2]["domains"]),
+            "primary_operator": primary_operator,
+            "secondary_operator": secondary_operator,
+            "tier_1": tier_1,
+            "tier_2": tier_2,
+            "tier_3": tier_3
+        })
+    except Exception as e:
+        print(f"[Taxonomy] Interaction log warning: {e}")
+
+
+def _split_domains(val):
+    if isinstance(val, list):
+        return [str(x).strip() for x in val if str(x).strip()]
+    if not val:
+        return []
+    return [p.strip() for p in str(val).split(",") if p.strip()]
+
+
+def _fetch_remote_sheet_ledger():
+    """Fetches persistent ledger rows from SHEETS_WEBHOOK_URL (doGet JSON) or LEDGER_CSV_URL."""
+    remote_runs = []
+    remote_cands = []
+
+    if SHEETS_WEBHOOK_URL:
+        try:
+            req = urllib.request.Request(SHEETS_WEBHOOK_URL, method="GET")
+            with urllib.request.urlopen(req, timeout=7) as resp:
+                raw = resp.read().decode("utf-8")
+                data = json.loads(raw)
+                for idx, r in enumerate(data.get("interactions", []), start=1):
+                    w1 = str(r.get("word_1") or r.get("noun_1") or "").strip()
+                    w2 = str(r.get("word_2") or r.get("noun_2") or "").strip()
+                    w3 = str(r.get("word_3") or r.get("noun_3") or "").strip()
+                    if not (w1 and w2 and w3):
+                        continue
+                    remote_runs.append({
+                        "id": int(r.get("id") or idx),
+                        "created_at": str(r.get("created_at") or ""),
+                        "funnel_mode": str(r.get("funnel_mode") or "triangulation"),
+                        "noun_1": w1,
+                        "noun_2": w2,
+                        "noun_3": w3,
+                        "domains_1": _split_domains(r.get("domains_1")),
+                        "domains_2": _split_domains(r.get("domains_2")),
+                        "domains_3": _split_domains(r.get("domains_3")),
+                        "primary_operator": str(r.get("primary_operator") or "FORGE").upper(),
+                        "secondary_operator": str(r.get("secondary_operator") or "").upper(),
+                        "tier_1": str(r.get("tier_1") or ""),
+                        "tier_2": str(r.get("tier_2") or ""),
+                        "tier_3": str(r.get("tier_3") or ""),
+                        "radiance_url": str(r.get("radiance_url") or ""),
+                        "radiance_lens": str(r.get("radiance_lens") or "")
+                    })
+                for c in data.get("candidates", []):
+                    noun = str(c.get("noun") or "").strip()
+                    if noun:
+                        remote_cands.append({
+                            "noun": noun,
+                            "assigned_domain": str(c.get("assigned_domain") or "General"),
+                            "times_seen": int(c.get("times_seen") or 1),
+                            "first_seen": str(c.get("first_seen") or "")
+                        })
+                return remote_runs, remote_cands
+        except Exception as e:
+            print(f"[Taxonomy] Sheets doGet fetch skipped ({e}); checking CSV/SQLite fallback.")
+
+    if LEDGER_CSV_URL:
+        try:
+            with urllib.request.urlopen(LEDGER_CSV_URL, timeout=7) as resp:
+                text = resp.read().decode("utf-8-sig")
+                reader = csv.DictReader(io.StringIO(text))
+                for idx, r in enumerate(reader, start=1):
+                    w1 = str(r.get("word_1") or r.get("noun_1") or "").strip()
+                    w2 = str(r.get("word_2") or r.get("noun_2") or "").strip()
+                    w3 = str(r.get("word_3") or r.get("noun_3") or "").strip()
+                    if not (w1 and w2 and w3):
+                        continue
+                    remote_runs.append({
+                        "id": int(r.get("id") or idx),
+                        "created_at": str(r.get("created_at") or ""),
+                        "funnel_mode": str(r.get("funnel_mode") or "triangulation"),
+                        "noun_1": w1,
+                        "noun_2": w2,
+                        "noun_3": w3,
+                        "domains_1": _split_domains(r.get("domains_1")),
+                        "domains_2": _split_domains(r.get("domains_2")),
+                        "domains_3": _split_domains(r.get("domains_3")),
+                        "primary_operator": str(r.get("primary_operator") or "FORGE").upper(),
+                        "secondary_operator": str(r.get("secondary_operator") or "").upper(),
+                        "tier_1": str(r.get("tier_1") or ""),
+                        "tier_2": str(r.get("tier_2") or ""),
+                        "tier_3": str(r.get("tier_3") or ""),
+                        "radiance_url": str(r.get("radiance_url") or ""),
+                        "radiance_lens": str(r.get("radiance_lens") or "")
+                    })
+        except Exception as e:
+            print(f"[Taxonomy] Remote ledger CSV fetch warning: {e}")
+
+    return remote_runs, remote_cands
+
+
+def get_ledger_data(limit=250):
+    """Returns persistent Google Sheets + local SQLite interactions, candidate nouns, and summary stats."""
+    init_db()
+    remote_runs, remote_cands = _fetch_remote_sheet_ledger()
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute("""
+            SELECT
+                id, created_at, funnel_mode,
+                noun_1, noun_2, noun_3,
+                domains_1, domains_2, domains_3,
+                primary_operator, secondary_operator,
+                tier_1, tier_2, tier_3
+            FROM interactions
+            ORDER BY id DESC
+            LIMIT ?
+        """, (limit,)).fetchall()
+
+        local_runs = []
+        for r in rows:
+            local_runs.append({
+                "id": r["id"],
+                "created_at": r["created_at"],
+                "funnel_mode": r["funnel_mode"] or "triangulation",
+                "noun_1": r["noun_1"],
+                "noun_2": r["noun_2"],
+                "noun_3": r["noun_3"],
+                "domains_1": json.loads(r["domains_1"]) if r["domains_1"] else [],
+                "domains_2": json.loads(r["domains_2"]) if r["domains_2"] else [],
+                "domains_3": json.loads(r["domains_3"]) if r["domains_3"] else [],
+                "primary_operator": (r["primary_operator"] or "FORGE").upper(),
+                "secondary_operator": (r["secondary_operator"] or "").upper(),
+                "tier_1": r["tier_1"] or "",
+                "tier_2": r["tier_2"] or "",
+                "tier_3": r["tier_3"] or "",
+                "radiance_url": "",
+                "radiance_lens": ""
+            })
+
+        cand_rows = conn.execute("""
+            SELECT noun, assigned_domain, times_seen, first_seen
+            FROM candidate_nouns
+            ORDER BY times_seen DESC, first_seen DESC
+            LIMIT ?
+        """, (limit,)).fetchall()
+        local_cands = [
+            {
+                "noun": c["noun"],
+                "assigned_domain": c["assigned_domain"],
+                "times_seen": c["times_seen"],
+                "first_seen": c["first_seen"]
+            }
+            for c in cand_rows
+        ]
+    finally:
+        conn.close()
+
+    # Merge remote Google Sheets rows with local SQLite rows, preserving Radiance artwork metadata
+    seen_map = {}
+    merged_runs = []
+    for item in (remote_runs + local_runs):
+        key = (
+            item["created_at"][:19],
+            item["noun_1"].lower(),
+            item["noun_2"].lower(),
+            item["noun_3"].lower()
+        )
+        if key not in seen_map:
+            seen_map[key] = item
+            merged_runs.append(item)
+        else:
+            existing = seen_map[key]
+            if not existing.get("radiance_url") and item.get("radiance_url"):
+                existing["radiance_url"] = item["radiance_url"]
+                existing["radiance_lens"] = item.get("radiance_lens", "")
+
+    merged_runs.sort(key=lambda x: x["created_at"], reverse=True)
+    for idx, item in enumerate(merged_runs, start=1):
+        item["display_id"] = len(merged_runs) - idx + 1
+
+    operator_counts = defaultdict(int)
+    for item in merged_runs:
+        operator_counts[item["primary_operator"]] += 1
+
+    cand_map = {}
+    for c in (remote_cands + local_cands):
+        k = c["noun"].lower()
+        if k not in cand_map:
+            cand_map[k] = dict(c)
+        else:
+            cand_map[k]["times_seen"] = max(cand_map[k]["times_seen"], c["times_seen"])
+    merged_cands = sorted(cand_map.values(), key=lambda x: (-x["times_seen"], x["noun"]))
+
+    return {
+        "total_interactions": len(merged_runs),
+        "source": "google_sheets+sqlite" if remote_runs else "sqlite",
+        "operator_counts": dict(operator_counts),
+        "interactions": merged_runs[:limit],
+        "candidates": merged_cands[:limit]
+    }
+
+
+def export_ledger_csv(table="interactions"):
+    """Exports the persistent interactions ledger or candidate_nouns table as a clean CSV string."""
+    ledger = get_ledger_data(limit=5000)
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    if table == "candidates":
+        writer.writerow(["noun", "assigned_domain", "times_seen", "first_seen"])
+        for c in ledger["candidates"]:
+            writer.writerow([c["noun"], c["assigned_domain"], c["times_seen"], c["first_seen"]])
+    else:
+        writer.writerow([
+            "id", "created_at", "funnel_mode",
+            "word_1", "word_2", "word_3",
+            "domains_1", "domains_2", "domains_3",
+            "primary_operator", "secondary_operator",
+            "tier_1", "tier_2", "tier_3"
+        ])
+        for r in ledger["interactions"]:
+            writer.writerow([
+                r.get("display_id", r["id"]), r["created_at"], r["funnel_mode"],
+                r["noun_1"], r["noun_2"], r["noun_3"],
+                ", ".join(r["domains_1"]), ", ".join(r["domains_2"]), ", ".join(r["domains_3"]),
+                r["primary_operator"], r["secondary_operator"],
+                r["tier_1"], r["tier_2"], r["tier_3"]
+            ])
+
+    return output.getvalue()
