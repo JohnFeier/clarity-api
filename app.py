@@ -204,7 +204,7 @@ def og_image():
 
     # Footer Bar
     draw.line([(68, H - 86), (W - 68, H - 86)], fill=(0, 115, 115), width=2)
-  draw.text((W - 445, H - 66), "contextfinder.johnfeier.com", fill=(195, 224, 224), font=font_footer)
+    draw.text((W - 445, H - 66), "contextfinder.johnfeier.com", fill=(195, 224, 224), font=font_footer)
     draw.text((W - 415, H - 66), "clarity-api-7q68.onrender.com", fill=(195, 224, 224), font=font_footer)
     buf = BytesIO()
     img.save(buf, format="PNG", optimize=True)
