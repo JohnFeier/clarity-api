@@ -426,4 +426,4 @@ def publish_bluesky():
         }), 400
 
     try:
-        data = request.get_json(force=
+        data = request.get_json(force=True)
