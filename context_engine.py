@@ -55,34 +55,39 @@ def get_synthesis(prompt, max_tokens=120, lens="standard"):
         print(f"[Clarity Engine Error]: {e}")
         return "Connection pending..."
 
+def _has_non_ascii(text):
+    return any(ord(ch) > 127 for ch in (text or ""))
 
-def _generate_bilingual_note(profiles, tier_3, lens):
-    """Generates a concise Tiếng Việt cultural/pragmatic note explaining why English frames the triad this way."""
-    nouns_str = ", ".join(p["noun"] for p in profiles)
-    prompt = (
-        f"Triad: {nouns_str}\n"
-        f"Lens: {lens}\n"
-        f"Core synthesis: {tier_3}\n\n"
-        "Write 2 to 3 concise sentences in natural Vietnamese (Tiếng Việt) for a Vietnamese university student. "
-        "Explain the cultural nuance or how native English speakers read this combination in context—do NOT give "
-        "a literal word-for-word translation."
+
+def _non_english_register_note(profiles):
+    """Adds cultural/linguistic grounding when any input concept contains non-English characters."""
+    nouns = [str(p.get("noun", "")).strip() for p in (profiles or []) if p.get("noun")]
+    if not any(_has_non_ascii(n) for n in nouns):
+        return ""
+    return (
+        " Cultural & Linguistic Register: One or more concepts use non-English/Tiếng Việt phrasing. "
+        "Honor their lived cultural and emotional meaning directly rather than flattening them into "
+        "rigid literal English glosses."
     )
+
+
+def _generate_bilingual_note(profiles, tier_3, selected_lens="standard"):
+    """Produces a crisp English + Tiếng Việt cultural nuance note explaining key semantic shifts."""
+    nouns = [str(p.get("noun", "")).strip() for p in (profiles or []) if p.get("noun")]
+    triad_label = " • ".join(nouns) if nouns else "this triad"
+
+    prompt = (
+        f"Triad: {triad_label}\n"
+        f"Lens: {selected_lens}\n"
+        f"Core Synthesis: {tier_3}\n\n"
+        "In 2 short sentences (under 55 words total), explain the cultural or emotional nuance "
+        "connecting these concepts between English and Tiếng Việt—highlighting any Vietnamese term or "
+        "idiomatic shade of meaning (with accurate diacritics) that enriches the synthesis."
+    )
+
     try:
-        response = openai.ChatCompletion.create(
-            model="gpt-4o-mini",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are a helpful bilingual guide explaining Anglosphere cultural context in natural Vietnamese."
-                },
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.6,
-            max_tokens=180
-        )
-        return response.choices[0].message["content"].strip()
-    except Exception as e:
-        print(f"[Clarity Bilingual Note Error]: {e}")
+        return get_synthesis(prompt, max_tokens=110, lens=selected_lens)
+    except Exception:
         return ""
 
 
