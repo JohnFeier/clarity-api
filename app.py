@@ -228,19 +228,15 @@ def process():
         return response, 200
 
     try:
+       try:
         data = request.get_json(force=True)
         variables = data.get('variables', [])
         lens = (data.get('lens') or 'standard').strip().lower()
         raw_bilingual = data.get('bilingual_notes', False)
         bilingual_notes = str(raw_bilingual).strip().lower() in {"true", "1", "yes", "on"}
-        
         if not variables or len(variables) < 3:
             return jsonify({"error": "Three words are required."}), 400
-
-        funnel_results = run_clarity_funnel(
-            variables,
-            lens=lens,
-            bilingual_notes=bilingual_notes
+        funnel_results = run_clarity_funnel(variables, lens=lens, bilingual_notes=bilingual_notes
         )
 
         t1_combined = f"Intersections: {funnel_results['tier_1']['ab']} | {funnel_results['tier_1']['bc']} | {funnel_results['tier_1']['ac']}"
