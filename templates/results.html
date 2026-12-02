@@ -29,7 +29,19 @@
     .image-actions{justify-content:center}
     .triad-bar{display:none;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
     .triad-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .triad-pill{background:rgba(0,128,128,.12);color:#004d4d;font-weight:700;font-size:.9rem;padding:4px 12px;border-radius:16px}
+    .triad-pill{background:rgba(0,128,128,.12);color:#004d4d;font-weight:700;font-size:.9rem;padding:4px 12px;border-radius:16px;border:1.5px solid transparent;cursor:pointer;transition:all .15s ease;font-family:inherit}
+    .triad-pill:hover{border-color:#008080;background:rgba(0,128,128,.2)}
+    .triad-pill.focal-star{background:#005f5f;color:#ffdead;border-color:#004949;box-shadow:0 2px 6px rgba(0,77,77,.25)}
+    .focal-readout{font-size:.8rem;font-weight:700;color:#005f5f;padding:3px 10px;border-radius:12px;background:rgba(212,175,55,.18);border:1px solid rgba(212,175,55,.45)}
+    .view-mode-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.55);border:1px solid rgba(0,128,128,.22)}
+    .view-mode-label{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#005f5f}
+    .view-switch-group{display:inline-flex;border:1.5px solid #008080;border-radius:7px;overflow:hidden}
+    .view-mode-btn{background:#fff;color:#005f5f;border:none;padding:.35rem .8rem;font-size:.82rem;font-weight:700;cursor:pointer}
+    .view-mode-btn.active{background:#005f5f;color:#ffdead}
+    .wave-stream-card{display:none;text-align:left}
+    .wave-flow-body{font-size:1rem;line-height:1.75;color:#163030}
+    .wave-flow-segment{margin-bottom:14px}
+    .wave-flow-segment:last-child{margin-bottom:0;padding-left:14px;border-left:4px solid #008080;font-weight:500}
     .sync-banner{display:none;text-align:center;font-style:italic;color:#005f5f;padding:14px}
     .secondary-button{background:transparent;color:#005f5f;border:1.5px solid #008080;padding:.55rem 1rem;font-size:.9rem;border-radius:6px;cursor:pointer;text-decoration:none;display:inline-block}
     .secondary-button:hover{background:rgba(0,128,128,.1)}
