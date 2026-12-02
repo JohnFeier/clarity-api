@@ -221,18 +221,23 @@ def _format_coordinate_brief(profiles=None, roles=None, **kwargs):
         else:
             lines.append(f"Roles -> {str(roles).strip()}")
 
-    for key in ("focal_star", "lens", "bilingual_note"):
-        val = kwargs.get(key)
-        if val:
-            lines.append(f"{key}: {str(val).strip()}")
+    def _focal_star_note(focal_star=""):
+    star = str(focal_star or "").strip()
+    if not star:
+        return ""
+    return (
+        f" Focal Star Weighting: Treat '{star}' as the gravitational center and primary stressed "
+        f"concept—anchor the structural tension and final synthesis around how the other two concepts "
+        f"act upon, refract, or resolve through '{star}'."
+    )
 
-    return "\n".join(lines) if lines else "No coordinate profile details provided."
 
-def _run_triangulation_funnel(profiles, roles, lens="standard"):
+def _run_triangulation_funnel(profiles, roles, lens="standard", focal_star=""):
     """3-Noun Mode: Horizontal intersection across 3 domains, followed by emergent vertical operator tagging."""
     a, b, c = profiles[0], profiles[1], profiles[2]
-    coord_brief = _format_coordinate_brief(profiles, roles)
+    coord_brief = _format_coordinate_brief(profiles, roles, focal_star=focal_star)
     anglo_note = _anglosphere_focus_note(lens)
+    focal_note = _focal_star_note(focal_star)
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
@@ -259,14 +264,14 @@ def _run_triangulation_funnel(profiles, roles, lens="standard"):
     abbc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Intersection A-B: {ab}\nIntersection B-C: {bc}\n\n"
-        f"In ONE sharp sentence (under 26 words), synthesize the structural tension where these two intersections converge.{anglo_note}",
+        f"In ONE sharp sentence (under 26 words), synthesize the structural tension where these two intersections converge.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
     bcac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Intersection B-C: {bc}\nIntersection A-C: {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), synthesize the structural tension where these two intersections converge.{anglo_note}",
+        f"In ONE sharp sentence (under 26 words), synthesize the structural tension where these two intersections converge.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
@@ -275,7 +280,7 @@ def _run_triangulation_funnel(profiles, roles, lens="standard"):
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Convergent Synthesis 1: {abbc}\nConvergent Synthesis 2: {bcac}\n\n"
         "Synthesize this into ONE single, vivid, memorable sentence (under 30 words) that captures the deepest "
-        f"truth connecting all three concepts.{anglo_note}",
+        f"truth connecting all three concepts.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
@@ -284,15 +289,16 @@ def _run_triangulation_funnel(profiles, roles, lens="standard"):
     return ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op
 
 
-def _run_operator_funnel(profiles, roles, lens="standard"):
+def _run_operator_funnel(profiles, roles, lens="standard", focal_star=""):
     """2-Noun + 1-Verb Mode: Horizontal arithmetic (N1 ± N2) followed by Vertical Operator transformation ((N1, N2) ×/÷ V)."""
     noun_profiles = [p for p, r in zip(profiles, roles) if r == "NOUN"]
     verb_profiles = [p for p, r in zip(profiles, roles) if r == "VERB"]
 
     n1, n2 = noun_profiles[0], noun_profiles[1]
     v = verb_profiles[0]
-    coord_brief = _format_coordinate_brief(profiles, roles)
+    coord_brief = _format_coordinate_brief(profiles, roles, focal_star=focal_star)
     anglo_note = _anglosphere_focus_note(lens)
+    focal_note = _focal_star_note(focal_star)
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
@@ -319,14 +325,14 @@ def _run_operator_funnel(profiles, roles, lens="standard"):
     abbc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Shared Ground (N1 + N2): {ab}\nVertical Force ({v['noun']}): {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), show how '{v['noun']}' alters the shared ground between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}",
+        f"In ONE sharp sentence (under 26 words), show how '{v['noun']}' alters the shared ground between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
     bcac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Structural Gap (N1 - N2): {bc}\nVertical Force ({v['noun']}): {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), show how '{v['noun']}' widens or resolves the gap between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}",
+        f"In ONE sharp sentence (under 26 words), show how '{v['noun']}' widens or resolves the gap between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
@@ -335,7 +341,7 @@ def _run_operator_funnel(profiles, roles, lens="standard"):
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Transformation 1: {abbc}\nTransformation 2: {bcac}\n\n"
         "Synthesize this into ONE single, vivid, memorable sentence (under 30 words) capturing the exact reality event "
-        f"produced when '{v['noun']}' acts upon '{n1['noun']}' and '{n2['noun']}'.{anglo_note}",
+        f"produced when '{v['noun']}' acts upon '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
@@ -344,13 +350,14 @@ def _run_operator_funnel(profiles, roles, lens="standard"):
     return ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op
 
 
-def _run_dual_operator_funnel(profiles, roles, lens="standard"):
+def _run_dual_operator_funnel(profiles, roles, lens="standard", focal_star=""):
     """1-Noun + 2-Verb Mode: Two vertical forces (V1, V2) acting simultaneously on a single horizontal anchor (N1)."""
     n1 = [p for p, r in zip(profiles, roles) if r == "NOUN"][0]
     verbs = [p for p, r in zip(profiles, roles) if r == "VERB"]
     v1, v2 = verbs[0], verbs[1]
-    coord_brief = _format_coordinate_brief(profiles, roles)
+    coord_brief = _format_coordinate_brief(profiles, roles, focal_star=focal_star)
     anglo_note = _anglosphere_focus_note(lens)
+    focal_note = _focal_star_note(focal_star)
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
@@ -377,14 +384,14 @@ def _run_dual_operator_funnel(profiles, roles, lens="standard"):
     abbc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Action 1: {ab}\nAction 2: {bc}\n\n"
-        f"In ONE sharp sentence (under 26 words), synthesize the push-and-pull created when both forces act on '{n1['noun']}'.{anglo_note}",
+        f"In ONE sharp sentence (under 26 words), synthesize the push-and-pull created when both forces act on '{n1['noun']}'.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
     bcac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Action 2: {bc}\nForce Dynamic: {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), show which force dominates '{n1['noun']}' over time and why.{anglo_note}",
+        f"In ONE sharp sentence (under 26 words), show which force dominates '{n1['noun']}' over time and why.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
@@ -393,7 +400,7 @@ def _run_dual_operator_funnel(profiles, roles, lens="standard"):
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Resulting Dynamic 1: {abbc}\nResulting Dynamic 2: {bcac}\n\n"
         "Synthesize this into ONE single, vivid, memorable sentence (under 30 words) capturing the fate of "
-        f"'{n1['noun']}' caught between '{v1['noun']}' and '{v2['noun']}'.{anglo_note}",
+        f"'{n1['noun']}' caught between '{v1['noun']}' and '{v2['noun']}'.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
@@ -402,11 +409,12 @@ def _run_dual_operator_funnel(profiles, roles, lens="standard"):
     return ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op
 
 
-def _run_pure_dynamics_funnel(profiles, roles, lens="standard"):
+def _run_pure_dynamics_funnel(profiles, roles, lens="standard", focal_star=""):
     """3-Verb Mode: Maps pure transformation mechanics across three vertical forces (V1, V2, V3)."""
     v1, v2, v3 = profiles[0], profiles[1], profiles[2]
-    coord_brief = _format_coordinate_brief(profiles, roles)
+    coord_brief = _format_coordinate_brief(profiles, roles, focal_star=focal_star)
     anglo_note = _anglosphere_focus_note(lens)
+    focal_note = _focal_star_note(focal_star)
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
@@ -433,14 +441,14 @@ def _run_pure_dynamics_funnel(profiles, roles, lens="standard"):
     abbc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"First Transition: {ab}\nSecond Transition: {bc}\n\n"
-        f"In ONE sharp sentence (under 26 words), identify the causal chain or feedback loop linking all three actions.{anglo_note}",
+        f"In ONE sharp sentence (under 26 words), identify the causal chain or feedback loop linking all three actions.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
     bcac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Second Transition: {bc}\nOverall Arc: {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), identify the deeper law of change governing this three-step dynamic.{anglo_note}",
+        f"In ONE sharp sentence (under 26 words), identify the deeper law of change governing this three-step dynamic.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
@@ -449,7 +457,7 @@ def _run_pure_dynamics_funnel(profiles, roles, lens="standard"):
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Causal Chain: {abbc}\nGoverning Law: {bcac}\n\n"
         "Synthesize this into ONE single, vivid, memorable sentence (under 30 words) expressing the universal cycle "
-        f"defined by '{v1['noun']}', '{v2['noun']}', and '{v3['noun']}'.{anglo_note}",
+        f"defined by '{v1['noun']}', '{v2['noun']}', and '{v3['noun']}'.{anglo_note}{focal_note}",
         max_tokens=85,
         lens=lens
     )
@@ -460,7 +468,7 @@ def _run_pure_dynamics_funnel(profiles, roles, lens="standard"):
     return ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op
 
 
-def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual_notes=False):
+def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual_notes=False, focal_star=None):
     # Support both run_clarity_funnel(["a", "b", "c"]) and run_clarity_funnel("a", "b", "c")
     if isinstance(noun1, (list, tuple)):
         if len(noun1) < 3:
@@ -471,6 +479,15 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
             raise ValueError("run_clarity_funnel requires 3 words.")
         nouns = [str(noun1).strip(), str(noun2).strip(), str(noun3).strip()]
 
+    # Normalize focal_star so it always matches one of the three active concepts
+    active_focal = nouns[0]
+    if focal_star:
+        candidate = str(focal_star).strip()
+        for w in nouns:
+            if w.lower() == candidate.lower():
+                active_focal = w
+                break
+
     selected_lens = lens if lens in VALID_LENSES else "standard"
     profiles = lookup_nouns(nouns)
     roles = _detect_triad_roles(profiles)
@@ -479,29 +496,29 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
     if verb_count == 0:
         funnel_mode = "triangulation"
         ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op = _run_triangulation_funnel(
-            profiles, roles, lens=selected_lens
+            profiles, roles, lens=selected_lens, focal_star=active_focal
         )
     elif verb_count == 1:
         funnel_mode = "operator"
         ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op = _run_operator_funnel(
-            profiles, roles, lens=selected_lens
+            profiles, roles, lens=selected_lens, focal_star=active_focal
         )
     elif verb_count == 2:
         funnel_mode = "dual_operator"
         ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op = _run_dual_operator_funnel(
-            profiles, roles, lens=selected_lens
+            profiles, roles, lens=selected_lens, focal_star=active_focal
         )
     else:
         funnel_mode = "pure_dynamics"
         ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op = _run_pure_dynamics_funnel(
-            profiles, roles, lens=selected_lens
+            profiles, roles, lens=selected_lens, focal_star=active_focal
         )
 
     bilingual_note = _generate_bilingual_note(profiles, tier_3, selected_lens) if bilingual_notes else ""
 
     # Log the (X, Y) coordinate and funnel_mode into interactions.db
-    tier_1_log = f"[{funnel_mode.upper()}|{selected_lens.upper()}] AB: {ab} | BC: {bc} | AC: {ac}"
-    tier_2_log = f"[{funnel_mode.upper()}|{selected_lens.upper()}] ABBC: {abbc} | BCAC: {bcac}"
+    tier_1_log = f"[{funnel_mode.upper()}|{selected_lens.upper()}|★{active_focal}] AB: {ab} | BC: {bc} | AC: {ac}"
+    tier_2_log = f"[{funnel_mode.upper()}|{selected_lens.upper()}|★{active_focal}] ABBC: {abbc} | BCAC: {bcac}"
     log_interaction(
         profiles,
         tier_1_log,
@@ -523,6 +540,7 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
             "bcac": bcac
         },
         "tier_3": tier_3,
+        "focal_star": active_focal,
         "funnel_mode": funnel_mode,
         "lens": selected_lens,
         "bilingual_note": bilingual_note,
