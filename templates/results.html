@@ -410,6 +410,97 @@
         setRepresentationMode("wave");
       }
 
+      // Phase 3 (#10): Stream Mode Rolling Triads ([A, B, C] -> [B, C, D])
+      const STREAM_CHIPS = {
+        standard: ["Threshold", "Friction", "Catalyst", "Inertia", "Echo", "Gravity"],
+        academic: ["Asymmetry", "Legitimacy", "Incentive", "Entropy", "Agency", "Dialectic"],
+        anglosphere: ["Subtext", "Boundary", "Small Talk", "Expectation", "Tone", "Mentorship"]
+      };
+
+      const streamCard = document.getElementById("stream-mode-card");
+      if (streamCard && w1 && w2 && w3) {
+        streamCard.style.display = "block";
+        document.getElementById("stream-dropped-word").textContent = w1;
+        document.getElementById("stream-carry-words").textContent = `${w2} • ${w3}`;
+
+        // Maintain session chain history
+        let chain = [];
+        try {
+          chain = JSON.parse(sessionStorage.getItem("cf_stream_chain") || "[]");
+        } catch {
+          chain = [];
+        }
+        const currentSig = `${w1.toLowerCase()}|${w2.toLowerCase()}|${w3.toLowerCase()}`;
+        const existingIdx = chain.findIndex(item => item.sig === currentSig);
+        if (existingIdx >= 0) {
+          chain = chain.slice(0, existingIdx + 1);
+        } else {
+          // Verify continuity ([A,B,C] -> [B,C,D]); reset chain if user jumped to an unrelated triad
+          const prev = chain[chain.length - 1];
+          const isContinuation = prev &&
+            prev.words[1].toLowerCase() === w1.toLowerCase() &&
+            prev.words[2].toLowerCase() === w2.toLowerCase();
+          if (!isContinuation) chain = [];
+          chain.push({ sig: currentSig, words: [w1, w2, w3] });
+        }
+        sessionStorage.setItem("cf_stream_chain", JSON.stringify(chain));
+
+        document.getElementById("stream-step-badge").textContent = `Step ${chain.length}`;
+
+        const trailEl = document.getElementById("stream-trail");
+        trailEl.innerHTML = chain.map((step, idx) => {
+          const isCurrent = idx === chain.length - 1;
+          const label = step.words.map(x => x.replace(/</g, "&lt;")).join(" • ");
+          const href = `/results?${new URLSearchParams({ w1: step.words[0], w2: step.words[1], w3: step.words[2] }).toString()}`;
+          const arrow = idx < chain.length - 1 ? `<span class="stream-arrow">→</span>` : "";
+          return `<a href="${href}" class="stream-crumb ${isCurrent ? "current" : ""}">${label}</a>${arrow}`;
+        }).join("");
+
+        const nextInput = document.getElementById("stream-next-noun");
+        const rollBtn = document.getElementById("stream-roll-btn");
+
+        function advanceStream(nextWordRaw) {
+          const d = (nextWordRaw || nextInput.value || "").trim();
+          if (!d) {
+            nextInput.focus();
+            return;
+          }
+          // Shift focal star forward if it wasn't the dropped word (w1)
+          const currentFocal = (localStorage.getItem("focal_star") || w1).trim();
+          const nextFocal = currentFocal.toLowerCase() === w1.toLowerCase() ? w2 : currentFocal;
+          localStorage.setItem("focal_star", nextFocal);
+
+          const nextQuery = new URLSearchParams({ w1: w2, w2: w3, w3: d }).toString();
+          window.location.href = `/results?${nextQuery}`;
+        }
+
+        rollBtn.addEventListener("click", () => advanceStream());
+        nextInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            advanceStream();
+          }
+        });
+
+        // Quick-roll vector chips filtered against active words
+        const activeLower = new Set([w1.toLowerCase(), w2.toLowerCase(), w3.toLowerCase()]);
+        const chipPool = (STREAM_CHIPS[modeLens] || STREAM_CHIPS.standard)
+          .filter(c => !activeLower.has(c.toLowerCase()))
+          .slice(0, 4);
+        const chipsContainer = document.getElementById("stream-suggest-chips");
+        if (chipsContainer && chipPool.length) {
+          chipsContainer.innerHTML = `<span>Quick vector:</span>` + chipPool.map(c =>
+            `<button type="button" class="stream-chip" data-vec="${c}">${c}</button>`
+          ).join("");
+          chipsContainer.querySelectorAll(".stream-chip").forEach(btn => {
+            btn.addEventListener("click", () => {
+              nextInput.value = btn.dataset.vec || "";
+              nextInput.focus();
+            });
+          });
+        }
+      }
+      
       const modeBadge = document.getElementById('active-mode-lens-badge');
       if (modeBadge && lensLabels[modeLens]) {
         modeBadge.textContent = lensLabels[modeLens];
