@@ -19,6 +19,70 @@
         clip: rect(0, 0, 0, 0);
         border: 0;
       }
+
+      /* Phase 2: Lens & Bilingual Controls */
+      .lens-panel {
+        margin-top: 0.85rem;
+        padding: 0.75rem 0.85rem;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid rgba(0, 128, 128, 0.25);
+        text-align: left;
+      }
+      .lens-label {
+        display: block;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #005f5f;
+        margin-bottom: 0.45rem;
+      }
+      .lens-pills {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .lens-pill-btn {
+        flex: 1 1 auto;
+        background: #fff;
+        color: #163030;
+        border: 1.5px solid rgba(0, 128, 128, 0.35);
+        padding: 0.42rem 0.65rem;
+        font-size: 0.83rem;
+        font-weight: 600;
+        border-radius: 7px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .lens-pill-btn:hover {
+        border-color: #008080;
+        background: rgba(0, 128, 128, 0.08);
+      }
+      .lens-pill-btn.active {
+        background: #005f5f;
+        color: #ffdead;
+        border-color: #005f5f;
+      }
+      .bilingual-row {
+        margin-top: 0.6rem;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.83rem;
+        color: #163030;
+      }
+      .bilingual-row input[type="checkbox"] {
+        accent-color: #005f5f;
+        width: 15px;
+        height: 15px;
+        cursor: pointer;
+      }
+      .bilingual-row label {
+        cursor: pointer;
+        user-select: none;
+      }
+
       .primary-action-row {
         display: flex;
         gap: 10px;
@@ -220,6 +284,19 @@
             <input type="text" id="noun3" placeholder="Third noun" autocomplete="off" />
         </div>
 
+        <div class="lens-panel" role="group" aria-label="Synthesis Lens">
+            <span class="lens-label">Synthesis Lens</span>
+            <div class="lens-pills">
+                <button type="button" class="lens-pill-btn active" data-lens="standard">Standard</button>
+                <button type="button" class="lens-pill-btn" data-lens="academic">Academic</button>
+                <button type="button" class="lens-pill-btn" data-lens="anglosphere">Anglosphere ESL</button>
+            </div>
+            <div class="bilingual-row">
+                <input type="checkbox" id="bilingual-notes-toggle" />
+                <label for="bilingual-notes-toggle">Include Tiếng Việt nuance note</label>
+            </div>
+        </div>
+
         <div class="primary-action-row">
             <button id="activation-button" type="button">Find Clarity</button>
             <button id="clear-button" type="button" class="clear-triad-btn" title="Clear all three nouns (Esc)">Clear</button>
@@ -279,6 +356,7 @@
       ];
 
       let currentSuggestedSet = null;
+      let selectedLens = "standard";
 
       function displaySuggestedSet() {
         const dayIndex = new Date().getDate() % suggestedSets.length;
@@ -306,9 +384,22 @@
         const n2 = document.getElementById("noun2");
         const n3 = document.getElementById("noun3");
         const inputs = [n1, n2, n3];
+        const lensButtons = document.querySelectorAll(".lens-pill-btn");
+        const bilingualCheckbox = document.getElementById("bilingual-notes-toggle");
         const activationBtn = document.getElementById("activation-button");
         const clearBtn = document.getElementById("clear-button");
         const loading = document.getElementById("loadingMessage");
+
+        lensButtons.forEach(btn => {
+          btn.addEventListener("click", () => {
+            lensButtons.forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedLens = btn.dataset.lens || "standard";
+            if (selectedLens === "anglosphere") {
+              bilingualCheckbox.checked = true;
+            }
+          });
+        });
 
         const params = new URLSearchParams(window.location.search);
         if (params.get("w1")) n1.value = params.get("w1");
@@ -365,7 +456,11 @@
             const response = await fetch('/process', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ variables })
+              body: JSON.stringify({
+                variables,
+                lens: selectedLens,
+                bilingual_notes: Boolean(bilingualCheckbox && bilingualCheckbox.checked)
+              })
             });
 
             if (!response.ok) throw new Error('Server response was not ok');
@@ -385,7 +480,9 @@
               summary_3: data.summary_3 || "",
               radiance: data.radiance || "",
               radiance_lens: data.radiance_lens || "Mirror of Becoming",
-              primary_operator: (data.operators && data.operators.primary) || "FORGE"
+              primary_operator: (data.operators && data.operators.primary) || "FORGE",
+              lens: data.lens || selectedLens,
+              bilingual_note: data.bilingual_note || ""
             };
 
             localStorage.clear();
