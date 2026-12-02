@@ -90,4 +90,1055 @@
     <div class="triad-pills" id="triad-pills"></div>
     <div class="triad-bar-actions">
       <button type="button" id="share-url-btn" class="secondary-button" style="padding:.4rem .85rem;font-size:.85rem;">Copy Shareable Link</button>
-      <a id="tweak-nouns-link" href="/home" class="secondary-button" style="padding:.4rem .85rem;font-size:.85rem;">Tweak Nou
+      <a id="tweak-nouns-link" href="/home" class="secondary-button" style="padding:.4rem .85rem;font-size:.85rem;">Tweak Nouns</a>
+    </div>
+
+    <div id="cfAuthBar" class="cf-auth-bar">
+      <button type="button" id="cfAuthBtn">Sign In with Google</button>
+      <button type="button" id="cfEmailAuthToggle">Email Sign In</button>
+      <button type="button" id="saveFavoriteBtn">Save to My Collection</button>
+      <span id="favoriteStatus" role="status" aria-live="polite"></span>
+    </div>
+
+    <!-- Optional compact Email/Password modal/panel -->
+    <div id="cfEmailModal" style="display:none; margin-top:8px;">
+      <input type="email" id="cfEmailInput" placeholder="Email address" autocomplete="email">
+      <input type="password" id="cfPasswordInput" placeholder="Password (6+ chars)" autocomplete="current-password">
+      <button type="button" id="cfEmailSignInBtn">Sign In</button>
+      <button type="button" id="cfEmailSignUpBtn">Create Account</button>
+      <button type="button" id="cfEmailCloseBtn">Close</button>
+    </div>
+  </div>
+
+  <div id="stream-mode-card" class="results-card stream-mode-card">
+    <h2 class="stage-heading" style="margin-bottom:8px;">
+      Stream Mode • Rolling Triad Chain
+      <span id="stream-step-badge" class="lens-pill-badge">Step 1</span>
+    </h2>
+    <div id="stream-trail" class="stream-trail" aria-label="Triad chain history"></div>
+    <div class="stream-advance-row">
+      <span class="stream-locked-pair">
+        <span id="stream-dropped-word" class="stream-dropped-tag" title="Dropping oldest noun"></span>
+        <span id="stream-carry-words"></span> →
+      </span>
+      <input type="text" id="stream-next-noun" class="stream-next-input" placeholder="Enter 4th concept (D) to roll forward..." autocomplete="off" />
+      <button type="button" id="stream-roll-btn" class="primary-accent-button">Roll Triad →</button>
+    </div>
+    <div class="stream-suggest-chips" id="stream-suggest-chips"></div>
+    <div class="stream-chain-footer">
+      <button type="button" id="save-stream-chain-btn" class="secondary-button" style="padding:.38rem .85rem;font-size:.82rem;">Save Stream Chain</button>
+      <span id="stream-chain-status" class="stream-save-status" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <div id="view-mode-bar" class="results-card view-mode-bar" style="display:none;">
+    <span class="view-mode-label">Synthesis Representation <span id="focal-status-chip" class="focal-readout" style="margin-left:8px;"></span></span>
+    <div class="view-switch-group" role="group" aria-label="Particle or Wave view">
+      <button type="button" id="btn-particle-view" class="view-mode-btn active">Particle (3 Tiers)</button>
+      <button type="button" id="btn-wave-view" class="view-mode-btn">Wave (Continuous)</button>
+    </div>
+  </div>
+
+  <div id="particle-tiers-container">
+    <div class="results-card">
+      <h2 class="stage-heading">Clarity • Tier 1 — Pairwise Intersections</h2>
+      <div class="tier-content" id="tier1"></div>
+    </div>
+    <div class="results-card">
+      <h2 class="stage-heading">Clarity • Tier 2 — Converging Tension</h2>
+      <div class="tier-content" id="tier2"></div>
+    </div>
+    <div class="results-card">
+      <h2 class="stage-heading">
+        Clarity • Tier 3 — Core Synthesis
+        <span id="active-mode-lens-badge" class="lens-pill-badge" style="display:none;"></span>
+      </h2>
+      <div class="tier-content tier-three-highlight" id="tier3"></div>
+      <div id="bilingual-note-box" class="bilingual-note-box">
+        <span class="bilingual-note-label">Tiếng Việt Nuance Note</span>
+        <div id="bilingual-note-text"></div>
+      </div>
+      <div class="action-row">
+        <button type="button" id="copy-btn" class="secondary-button">Copy All Tiers</button>
+        <button type="button" id="bsky-draft-btn" class="secondary-button">Draft Bluesky Reply (&lt;300 chars)</button>
+        <button type="button" id="bsky-thread-btn" class="secondary-button">Draft Bluesky Thread (3 Posts)</button>
+      </div>
+
+      <div id="bluesky-box" class="bluesky-box">
+        <textarea id="bluesky-textarea" class="bluesky-textarea" maxlength="320" placeholder="Generating link-free Bluesky reply..."></textarea>
+        <div class="bluesky-meta">
+          <span id="bsky-char-count" class="char-count-ok">0 / 300 chars</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="bsky-copy-btn" class="secondary-button">Copy Reply</button>
+            <a id="bsky-intent-link" href="#" target="_blank" rel="noopener" class="secondary-button">Open in Browser</a>
+          </div>
+        </div>
+        <div class="publish-bar">
+          <label class="attach-label" id="single-attach-wrap" style="display:none;">
+            <input type="checkbox" id="single-attach-card" checked /> Attach 4:5 Radiance Card
+          </label>
+          <button type="button" id="bsky-publish-btn" class="primary-accent-button">Publish Directly to Bluesky</button>
+        </div>
+        <div id="single-publish-status" class="publish-status"></div>
+      </div>
+
+      <div id="thread-box" class="bluesky-box">
+        <div id="thread-status" style="font-size:.88rem;color:#005f5f;font-style:italic;margin-bottom:8px;"></div>
+        <div id="thread-list"></div>
+        <div id="thread-publish-bar" class="publish-bar" style="display:none;">
+          <label class="attach-label" id="thread-attach-wrap" style="display:none;">
+            <input type="checkbox" id="thread-attach-card" checked /> Attach 4:5 Radiance Card to Post 1/3
+          </label>
+          <button type="button" id="thread-publish-btn" class="primary-accent-button">Publish Full 3-Post Thread to Bluesky</button>
+        </div>
+        <div id="thread-publish-status" class="publish-status"></div>
+      </div>
+    </div>
+  </div><!-- /#particle-tiers-container -->
+
+  <div id="wave-view-card" class="results-card wave-stream-card">
+    <h2 class="stage-heading">
+      Clarity • Wave Field — Continuous Synthesis
+      <span id="wave-lens-badge" class="lens-pill-badge" style="display:none;"></span>
+    </h2>
+    <div id="wave-flow-body" class="wave-flow-body"></div>
+    <div id="wave-bilingual-note" class="bilingual-note-box">
+      <span class="bilingual-note-label">Tiếng Việt Nuance Note</span>
+      <div id="wave-bilingual-text"></div>
+    </div>
+  </div>
+
+  <div class="results-card" style="text-align:center;">
+    <h2 class="stage-heading" style="text-align:left;">
+      Radiance • Poetic &amp; Visual Interpretation
+      <span id="active-lens-badge" style="float:right;font-size:.78rem;background:rgba(0,128,128,.12);padding:2px 8px;border-radius:12px;"></span>
+    </h2>
+    <div id="radiance-poetry-box" class="radiance-poetry-box">
+      <div id="radiance-poetry-text"></div>
+      <div class="radiance-poetry-footer">
+        <button type="button" id="copy-radiance-btn" class="secondary-button" style="padding:.35rem .75rem;font-size:.82rem;">Copy Reflection</button>
+      </div>
+    </div>
+    <p class="radiance-subtext">Auto-matched to this triad’s driving force (<strong id="lens-label-inline">FORGE → Mirror of Becoming</strong>), or pick any aesthetic lens below:</p>
+    <div class="lens-control-row">
+      <label for="lens-selector">Visual Lens:</label>
+      <select id="lens-selector" class="lens-select"></select>
+    </div>
+    <button id="radiance-btn" class="back-button" style="margin-top:0;width:100%;">Generate Radiance</button>
+    <div id="image-loading" class="pulse-loading">Radiance is painting your scene (usually 20–35 seconds)...</div>
+    <div id="image-container" style="margin-top:20px;"></div>
+  </div>
+  <button class="back-button" onclick="window.location.href='/home'">← New Synthesis</button>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const LENSES = [
+        { operator: "FORGE", lens: "Mirror of Becoming" },
+        { operator: "ERODE", lens: "Ecliptic Memory" },
+        { operator: "COLLIDE", lens: "Catalyst Loop" },
+        { operator: "BIND", lens: "Harmonic Lattice" },
+        { operator: "DIFFUSE", lens: "Prism Current" },
+        { operator: "CONTAIN", lens: "Obsidian Threshold" },
+        { operator: "TRANSMUTE", lens: "Alchemical Crucible" },
+        { operator: "ASCEND", lens: "Celestial Astrolabe" }
+      ];
+
+      let latestImageState = null;
+
+      function makeBskyComposeUrl(text) {
+        const base = "https://" + "bsky.app/intent/compose";
+        const u = new URL(base);
+        u.searchParams.set("text", text || "");
+        return u.toString();
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const urlW1 = (params.get('w1') || '').trim();
+      const urlW2 = (params.get('w2') || '').trim();
+      const urlW3 = (params.get('w3') || '').trim();
+      const hasUrlTriad = Boolean(urlW1 && urlW2 && urlW3);
+
+      const storedW1 = (localStorage.getItem('w1') || '').trim();
+      const storedW2 = (localStorage.getItem('w2') || '').trim();
+      const storedW3 = (localStorage.getItem('w3') || '').trim();
+      const hasCached = Boolean(localStorage.getItem('summary_3') && localStorage.getItem('summary_3') !== 'No result found.');
+
+      const needsFetch = hasUrlTriad && (
+        !hasCached ||
+        urlW1.toLowerCase() !== storedW1.toLowerCase() ||
+        urlW2.toLowerCase() !== storedW2.toLowerCase() ||
+        urlW3.toLowerCase() !== storedW3.toLowerCase()
+      );
+
+      if (needsFetch) {
+        const banner = document.getElementById('sync-banner');
+        banner.style.display = 'block';
+        try {
+          const activeReqLens = localStorage.getItem('lens') || 'standard';
+          const activeReqBilingual = Boolean(localStorage.getItem('bilingual_note'));
+          const activeFocal = localStorage.getItem('focal_star') || urlW1;
+          const res = await fetch('/process', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              variables: [urlW1, urlW2, urlW3],
+              lens: activeReqLens,
+              bilingual_notes: activeReqBilingual,
+              focal_star: activeFocal
+            })
+          });
+          if (!res.ok) throw new Error('Synthesis failed');
+          const data = await res.json();
+          const fresh = {
+            w1: urlW1, w2: urlW2, w3: urlW3,
+            summary_1: data.summary_1 || '',
+            summary_2: data.summary_2 || '',
+            summary_3: data.summary_3 || '',
+            radiance: data.radiance || '',
+            radiance_lens: data.radiance_lens || 'Mirror of Becoming',
+            primary_operator: (data.operators && data.operators.primary) || 'FORGE',
+            lens: data.lens || activeReqLens,
+            focal_star: data.focal_star || activeFocal,
+            bilingual_note: data.bilingual_note || ''
+          };
+          Object.entries(fresh).forEach(([k, v]) => localStorage.setItem(k, v));
+          banner.style.display = 'none';
+        } catch {
+          banner.textContent = 'Unable to load shared triad. Please try again.';
+        }
+      }
+
+      const w1 = urlW1 || storedW1;
+      const w2 = urlW2 || storedW2;
+      const w3 = urlW3 || storedW3;
+
+      if (w1 && w2 && w3) {
+        const q = new URLSearchParams({ w1, w2, w3 }).toString();
+        if (!hasUrlTriad) window.history.replaceState(null, '', `/results?${q}`);
+        document.getElementById('triad-card').style.display = 'flex';
+        document.getElementById('tweak-nouns-link').href = `/home?${q}`;
+        document.getElementById('share-url-btn').addEventListener('click', async function() {
+          await navigator.clipboard.writeText(window.location.href);
+          this.textContent = 'Link Copied!';
+          setTimeout(() => this.textContent = 'Copy Shareable Link', 2000);
+        });
+      }
+
+      const tier1 = localStorage.getItem("summary_1") || "No result found.";
+      const tier2 = localStorage.getItem("summary_2") || "No result found.";
+      let tier3 = localStorage.getItem("summary_3") || "No result found.";
+      if (tier3.includes("[object Object]")) tier3 = "Synthesis complete.";
+
+      const modeLens = (localStorage.getItem("lens") || "standard").toLowerCase();
+      const bilingualNote = (localStorage.getItem("bilingual_note") || "").trim();
+      const lensLabels = {
+        academic: "Academic Mode",
+        anglosphere: "Anglosphere ESL Mode",
+        bilingual: "Bilingual (EN • VI)",
+        reverse: "Reverse Mode"
+      };
+
+      let focalStar = (localStorage.getItem("focal_star") || w1 || "").trim();
+      const focalChip = document.getElementById("focal-status-chip");
+
+      function renderTriadPills() {
+        const pillsEl = document.getElementById("triad-pills");
+        if (!pillsEl || !(w1 && w2 && w3)) return;
+        const words = [w1, w2, w3];
+        if (!words.some(w => w.toLowerCase() === focalStar.toLowerCase())) {
+          focalStar = w1;
+        }
+        pillsEl.innerHTML = words.map(w => {
+          const isFocal = w.toLowerCase() === focalStar.toLowerCase();
+          const safe = w.replace(/</g, "&lt;");
+          return `<button type="button" class="triad-pill ${isFocal ? "focal-star" : ""}" data-word="${safe}" title="Click to set as Focal Star">${isFocal ? "★ " : ""}${safe}</button>`;
+        }).join("");
+
+        if (focalChip) {
+          focalChip.textContent = `★ Focal: ${focalStar}`;
+        }
+        localStorage.setItem("focal_star", focalStar);
+
+        pillsEl.querySelectorAll(".triad-pill").forEach(btn => {
+          btn.addEventListener("click", () => {
+            focalStar = btn.dataset.word || w1;
+            renderTriadPills();
+          });
+        });
+      }
+
+      if (w1 && w2 && w3) {
+        renderTriadPills();
+        document.getElementById("view-mode-bar").style.display = "flex";
+      }
+
+      // Populate Wave view alongside Particle tiers
+      const waveBody = document.getElementById("wave-flow-body");
+      if (waveBody) {
+        waveBody.innerHTML = [tier1, tier2, tier3]
+          .filter(Boolean)
+          .map(seg => `<div class="wave-flow-segment">${seg.replace(/</g, "&lt;")}</div>`)
+          .join("");
+      }
+      const waveBadge = document.getElementById("wave-lens-badge");
+      if (waveBadge && lensLabels[modeLens]) {
+        waveBadge.textContent = lensLabels[modeLens];
+        waveBadge.style.display = "inline-block";
+      }
+      const waveNoteBox = document.getElementById("wave-bilingual-note");
+      const waveNoteText = document.getElementById("wave-bilingual-text");
+      if (waveNoteBox && waveNoteText && bilingualNote) {
+        waveNoteText.textContent = bilingualNote;
+        waveNoteBox.style.display = "block";
+      }
+
+      const particleBtn = document.getElementById("btn-particle-view");
+      const waveBtn = document.getElementById("btn-wave-view");
+      const particleContainer = document.getElementById("particle-tiers-container");
+      const waveCard = document.getElementById("wave-view-card");
+
+      function setRepresentationMode(mode) {
+        const isWave = mode === "wave";
+        particleBtn.classList.toggle("active", !isWave);
+        waveBtn.classList.toggle("active", isWave);
+        particleContainer.style.display = isWave ? "none" : "block";
+        waveCard.style.display = isWave ? "block" : "none";
+        localStorage.setItem("view_mode", mode);
+      }
+
+      particleBtn?.addEventListener("click", () => setRepresentationMode("particle"));
+      waveBtn?.addEventListener("click", () => setRepresentationMode("wave"));
+      if (localStorage.getItem("view_mode") === "wave") {
+        setRepresentationMode("wave");
+      }
+
+      // Phase 3 (#10) & Phase 4: Stream Mode Rolling Triads ([A, B, C] -> [B, C, D]) + Chain Persistence
+      const STREAM_CHIPS = {
+        standard: ["Threshold", "Friction", "Catalyst", "Inertia", "Echo", "Gravity"],
+        academic: ["Asymmetry", "Legitimacy", "Incentive", "Entropy", "Agency", "Dialectic"],
+        anglosphere: ["Subtext", "Boundary", "Small Talk", "Expectation", "Tone", "Mentorship"]
+      };
+
+      const streamCard = document.getElementById("stream-mode-card");
+      if (streamCard && w1 && w2 && w3) {
+        streamCard.style.display = "block";
+        document.getElementById("stream-dropped-word").textContent = w1;
+        document.getElementById("stream-carry-words").textContent = `${w2} • ${w3}`;
+
+        // Maintain session chain history with full step metadata
+        let chain = [];
+        try {
+          chain = JSON.parse(sessionStorage.getItem("cf_stream_chain") || "[]");
+        } catch {
+          chain = [];
+        }
+        const currentSig = `${w1.toLowerCase()}|${w2.toLowerCase()}|${w3.toLowerCase()}`;
+        const stepPayload = {
+          sig: currentSig,
+          words: [w1, w2, w3],
+          nouns: [w1, w2, w3],
+          focal_star: (localStorage.getItem("focal_star") || w1).trim(),
+          lens: (localStorage.getItem("lens") || "standard").trim(),
+          summary_3: (localStorage.getItem("summary_3") || "").trim()
+        };
+
+        const existingIdx = chain.findIndex(item => item.sig === currentSig);
+        if (existingIdx >= 0) {
+          chain = chain.slice(0, existingIdx + 1);
+          chain[existingIdx] = { ...chain[existingIdx], ...stepPayload };
+        } else {
+          // Verify continuity ([A,B,C] -> [B,C,D]); reset chain if user jumped to an unrelated triad
+          const prev = chain[chain.length - 1];
+          const isContinuation = prev &&
+            prev.words[1].toLowerCase() === w1.toLowerCase() &&
+            prev.words[2].toLowerCase() === w2.toLowerCase();
+          if (!isContinuation) chain = [];
+          chain.push(stepPayload);
+        }
+        sessionStorage.setItem("cf_stream_chain", JSON.stringify(chain));
+        localStorage.setItem("cf_stream_chain", JSON.stringify(chain));
+
+        document.getElementById("stream-step-badge").textContent = `Step ${chain.length}`;
+
+        const trailEl = document.getElementById("stream-trail");
+        trailEl.innerHTML = chain.map((step, idx) => {
+          const isCurrent = idx === chain.length - 1;
+          const label = step.words.map(x => x.replace(/</g, "&lt;")).join(" • ");
+          const href = `/results?${new URLSearchParams({ w1: step.words[0], w2: step.words[1], w3: step.words[2] }).toString()}`;
+          const arrow = idx < chain.length - 1 ? `<span class="stream-arrow">→</span>` : "";
+          return `<a href="${href}" class="stream-crumb ${isCurrent ? "current" : ""}">${label}</a>${arrow}`;
+        }).join("");
+
+        const nextInput = document.getElementById("stream-next-noun");
+        const rollBtn = document.getElementById("stream-roll-btn");
+
+        function advanceStream(nextWordRaw) {
+          const d = (nextWordRaw || nextInput.value || "").trim();
+          if (!d) {
+            nextInput.focus();
+            return;
+          }
+          // Shift focal star forward if it wasn't the dropped word (w1)
+          const currentFocal = (localStorage.getItem("focal_star") || w1).trim();
+          const nextFocal = currentFocal.toLowerCase() === w1.toLowerCase() ? w2 : currentFocal;
+          localStorage.setItem("focal_star", nextFocal);
+
+          const nextQuery = new URLSearchParams({ w1: w2, w2: w3, w3: d }).toString();
+          window.location.href = `/results?${nextQuery}`;
+        }
+
+        rollBtn.addEventListener("click", () => advanceStream());
+        nextInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            advanceStream();
+          }
+        });
+
+        // Quick-roll vector chips filtered against active words
+        const activeLower = new Set([w1.toLowerCase(), w2.toLowerCase(), w3.toLowerCase()]);
+        const chipPool = (STREAM_CHIPS[modeLens] || STREAM_CHIPS.standard)
+          .filter(c => !activeLower.has(c.toLowerCase()))
+          .slice(0, 4);
+        const chipsContainer = document.getElementById("stream-suggest-chips");
+        if (chipsContainer && chipPool.length) {
+          chipsContainer.innerHTML = `<span>Quick vector:</span>` + chipPool.map(c =>
+            `<button type="button" class="stream-chip" data-vec="${c}">${c}</button>`
+          ).join("");
+          chipsContainer.querySelectorAll(".stream-chip").forEach(btn => {
+            btn.addEventListener("click", () => {
+              nextInput.value = btn.dataset.vec || "";
+              nextInput.focus();
+            });
+          });
+        }
+
+        // Save full Stream Mode chain to backend/Firestore (attaching Firebase ID token when signed in)
+        const saveChainBtn = document.getElementById("save-stream-chain-btn");
+        const chainStatusEl = document.getElementById("stream-chain-status");
+        saveChainBtn?.addEventListener("click", async () => {
+          let stepsToSave = [];
+          try {
+            stepsToSave = JSON.parse(
+              sessionStorage.getItem("cf_stream_chain") ||
+              localStorage.getItem("cf_stream_chain") ||
+              "[]"
+            );
+          } catch {
+            stepsToSave = [];
+          }
+          if (!Array.isArray(stepsToSave) || !stepsToSave.length) {
+            stepsToSave = [stepPayload];
+          }
+
+          saveChainBtn.disabled = true;
+          const prevText = saveChainBtn.textContent;
+          saveChainBtn.textContent = "Saving Chain...";
+          if (chainStatusEl) chainStatusEl.textContent = "";
+
+          try {
+            const headers = { "Content-Type": "application/json" };
+            if (typeof window.__cfGetIdToken === "function") {
+              const idToken = await window.__cfGetIdToken();
+              if (idToken) {
+                headers["Authorization"] = `Bearer ${idToken}`;
+              }
+            }
+
+            const resp = await fetch("/api/save-stream-chain", {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                lens: localStorage.getItem("lens") || "standard",
+                steps: stepsToSave
+              })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) throw new Error(data.error || "Could not save chain.");
+            if (chainStatusEl) {
+              const scopeLabel = data.uid ? "to your account" : "to ledger";
+              chainStatusEl.textContent = `Saved chain (${data.chain?.step_count || stepsToSave.length} step${(data.chain?.step_count || stepsToSave.length) > 1 ? "s" : ""}) ${scopeLabel}.`;
+            }
+          } catch (err) {
+            if (chainStatusEl) chainStatusEl.textContent = `Error: ${err.message}`;
+          } finally {
+            saveChainBtn.disabled = false;
+            saveChainBtn.textContent = prevText;
+          }
+        });
+      }
+
+      const modeBadge = document.getElementById('active-mode-lens-badge');
+      if (modeBadge && lensLabels[modeLens]) {
+        modeBadge.textContent = lensLabels[modeLens];
+        modeBadge.style.display = 'inline-block';
+      }
+
+      const noteBox = document.getElementById('bilingual-note-box');
+      const noteText = document.getElementById('bilingual-note-text');
+      if (noteBox && noteText && bilingualNote) {
+        noteText.textContent = bilingualNote;
+        noteBox.style.display = 'block';
+      }
+
+      const radianceText = (localStorage.getItem("radiance") || "").trim();
+      const autoLens = localStorage.getItem("radiance_lens") || "Mirror of Becoming";
+      const autoOp = localStorage.getItem("primary_operator") || "FORGE";
+      let selectedLens = autoLens;
+      let selectedOp = autoOp;
+
+      document.getElementById('tier1').textContent = tier1;
+      document.getElementById('tier2').textContent = tier2;
+      document.getElementById('tier3').textContent = tier3;
+      document.getElementById('lens-label-inline').textContent = `${autoOp} → ${autoLens}`;
+
+      const badge = document.getElementById('active-lens-badge');
+      const syncBadge = () => { badge.textContent = `${selectedOp} • ${selectedLens}`; };
+      syncBadge();
+
+      const sel = document.getElementById('lens-selector');
+      if (!LENSES.some(x => x.lens === autoLens)) {
+        const o = document.createElement('option');
+        o.value = JSON.stringify({ operator: autoOp, lens: autoLens });
+        o.textContent = `${autoOp} — ${autoLens} (Auto-Matched)`;
+        sel.appendChild(o);
+      }
+      LENSES.forEach(item => {
+        const o = document.createElement('option');
+        o.value = JSON.stringify(item);
+        const isAuto = item.lens === autoLens;
+        o.textContent = `${item.operator} — ${item.lens}${isAuto ? ' (Auto-Matched)' : ''}`;
+        if (isAuto) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', e => {
+        const c = JSON.parse(e.target.value);
+        selectedOp = c.operator;
+        selectedLens = c.lens;
+        syncBadge();
+      });
+
+      if (radianceText) {
+        document.getElementById('radiance-poetry-text').textContent = radianceText;
+        document.getElementById('radiance-poetry-box').style.display = 'block';
+      }
+      document.getElementById('copy-radiance-btn').addEventListener('click', async function() {
+        await navigator.clipboard.writeText(radianceText);
+        this.textContent = "Copied!";
+        setTimeout(() => this.textContent = "Copy Reflection", 2000);
+      });
+
+      const radBtn = document.getElementById('radiance-btn');
+      const bskyDraftBtn = document.getElementById('bsky-draft-btn');
+      const threadBtn = document.getElementById('bsky-thread-btn');
+      const disabled = tier3 === "No result found.";
+      radBtn.disabled = disabled;
+      bskyDraftBtn.disabled = disabled;
+      threadBtn.disabled = disabled;
+
+      document.getElementById('copy-btn').addEventListener('click', async function() {
+        const notePart = bilingualNote ? `\n\nTIẾNG VIỆT NUANCE NOTE:\n${bilingualNote}` : "";
+        const txt = `TIER 1:\n${tier1}\n\nTIER 2:\n${tier2}\n\nTIER 3:\n${tier3}${notePart}`;
+        await navigator.clipboard.writeText(txt);
+        this.textContent = "Copied!";
+        setTimeout(() => this.textContent = "Copy All Tiers", 2000);
+      });
+
+      async function renderSocialCardDataUrl(src, text, op, lens) {
+        const safeSrc = src.startsWith('data:') ? src : `/proxy-image?url=${encodeURIComponent(src)}`;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = safeSrc; });
+
+        const c = document.createElement('canvas');
+        c.width = 1080; c.height = 1350;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, 1080, 1080);
+        ctx.fillStyle = '#004d4d';
+        ctx.fillRect(0, 1080, 1080, 270);
+        ctx.fillStyle = '#d4af37';
+        ctx.fillRect(0, 1080, 1080, 4);
+        ctx.font = '700 20px Montserrat, sans-serif';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${op.toUpperCase()}  •  ${lens.toUpperCase()}`, 54, 1106);
+
+        let size = 29;
+        ctx.font = `600 ${size}px Georgia, serif`;
+        const wrap = (maxW) => {
+          const words = `“${text}”`.split(/\s+/);
+          const out = []; let line = '';
+          words.forEach(w => {
+            const test = line ? `${line} ${w}` : w;
+            if (ctx.measureText(test).width <= maxW) line = test;
+            else { if (line) out.push(line); line = w; }
+          });
+          if (line) out.push(line);
+          return out;
+        };
+        let lines = wrap(972);
+        if (lines.length > 4) { size = 24; ctx.font = `600 ${size}px Georgia, serif`; lines = wrap(972).slice(0, 5); }
+        ctx.fillStyle = '#ffdead';
+        lines.forEach((l, i) => ctx.fillText(l, 54, 1144 + i * Math.round(size * 1.28)));
+
+        ctx.fillStyle = 'rgba(255,222,173,0.72)';
+        ctx.font = '600 18px Montserrat, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('CONTEXT FINDER  •  CLARITY & RADIANCE', 1026, 1312);
+
+        return c.toDataURL('image/jpeg', 0.86);
+      }
+
+      async function publishToBluesky({ posts, attachCard, btnEl, statusEl }) {
+        btnEl.disabled = true;
+        const origLabel = btnEl.textContent;
+        btnEl.textContent = 'Publishing to Bluesky...';
+        statusEl.textContent = '';
+
+        try {
+          let imageDataUrl = '';
+          let altText = '';
+          if (attachCard && latestImageState) {
+            statusEl.textContent = 'Rendering 4:5 Social Card for upload...';
+            imageDataUrl = await renderSocialCardDataUrl(
+              latestImageState.url,
+              tier3,
+              latestImageState.op,
+              latestImageState.lens
+            );
+            altText = `Radiance visual interpretation (${latestImageState.op} • ${latestImageState.lens}): ${tier3}`;
+          }
+
+          statusEl.textContent = 'Authenticating and writing AT Protocol record...';
+          const resp = await fetch('/publish-bluesky', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              posts,
+              image_data_url: imageDataUrl,
+              alt_text: altText
+            })
+          });
+          const resData = await resp.json();
+          if (!resp.ok) throw new Error(resData.error || 'Publish failed');
+
+          statusEl.innerHTML = `Published (${resData.count} post${resData.count > 1 ? 's' : ''})! <a href="${resData.post_url}" target="_blank" rel="noopener">View Live on Bluesky →</a>`;
+        } catch (err) {
+          statusEl.textContent = `Error: ${err.message}`;
+        } finally {
+          btnEl.disabled = false;
+          btnEl.textContent = origLabel;
+        }
+      }
+
+      const bskyBox = document.getElementById('bluesky-box');
+      const bskyArea = document.getElementById('bluesky-textarea');
+      const bskyCount = document.getElementById('bsky-char-count');
+      const bskyLink = document.getElementById('bsky-intent-link');
+      const threadBox = document.getElementById('thread-box');
+
+      const updateBsky = () => {
+        const t = bskyArea.value;
+        bskyCount.textContent = `${t.length} / 300 chars`;
+        bskyCount.className = t.length <= 300 ? 'char-count-ok' : 'char-count-over';
+        bskyLink.href = makeBskyComposeUrl(t);
+      };
+      bskyArea.addEventListener('input', updateBsky);
+
+      bskyDraftBtn.addEventListener('click', async () => {
+        bskyDraftBtn.disabled = true;
+        threadBox.style.display = 'none';
+        bskyBox.style.display = 'block';
+        document.getElementById('single-publish-status').textContent = '';
+        bskyArea.value = "Distilling reply...";
+        updateBsky();
+        try {
+          const r = await fetch('/bluesky-reply', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tier_3: tier3 })
+          });
+          if (!r.ok) throw new Error('Reply failed');
+          const d = await r.json();
+          bskyArea.value = d.reply || tier3;
+        } catch {
+          bskyArea.value = tier3.slice(0, 295);
+        } finally {
+          updateBsky();
+          bskyDraftBtn.disabled = false;
+        }
+      });
+
+      document.getElementById('bsky-copy-btn').addEventListener('click', async function() {
+        await navigator.clipboard.writeText(bskyArea.value);
+        this.textContent = "Copied!";
+        setTimeout(() => this.textContent = "Copy Reply", 2000);
+      });
+
+      document.getElementById('bsky-publish-btn').addEventListener('click', function() {
+        const txt = bskyArea.value.trim();
+        if (!txt) return;
+        const attach = Boolean(latestImageState && document.getElementById('single-attach-card').checked);
+        publishToBluesky({
+          posts: [txt],
+          attachCard: attach,
+          btnEl: this,
+          statusEl: document.getElementById('single-publish-status')
+        });
+      });
+
+      threadBtn.addEventListener('click', async () => {
+        threadBtn.disabled = true;
+        threadBtn.textContent = 'Building Thread...';
+        bskyBox.style.display = 'none';
+        threadBox.style.display = 'block';
+        document.getElementById('thread-publish-bar').style.display = 'none';
+        document.getElementById('thread-publish-status').textContent = '';
+        const statusEl = document.getElementById('thread-status');
+        const listEl = document.getElementById('thread-list');
+        statusEl.textContent = 'Weaving Tier 1 → Tier 2 → Tier 3 into a 3-post Bluesky arc...';
+        listEl.innerHTML = '';
+
+        try {
+          const r = await fetch('/bluesky-thread', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tier_1: tier1, tier_2: tier2, tier_3: tier3 })
+          });
+          if (!r.ok) throw new Error('Thread failed');
+          const d = await r.json();
+          const posts = d.posts || [];
+          statusEl.textContent = '';
+
+          posts.forEach((postText, idx) => {
+            const num = idx + 1;
+            const card = document.createElement('div');
+            card.className = 'thread-post-card';
+            const openBtn = num === 1
+              ? `<a id="thread-intent-1" href="#" target="_blank" rel="noopener" class="secondary-button">Open in Browser</a>`
+              : '';
+            card.innerHTML = `
+              <textarea class="bluesky-textarea thread-ta" data-idx="${num}" maxlength="320"></textarea>
+              <div class="bluesky-meta">
+                <span class="char-count-ok" id="th-cnt-${num}">${postText.length} / 300 chars</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="secondary-button" id="th-cp-${num}">Copy Post ${num}/3</button>
+                  ${openBtn}
+                </div>
+              </div>`;
+            listEl.appendChild(card);
+
+            const ta = card.querySelector('textarea');
+            ta.value = postText;
+            const link1 = card.querySelector('#thread-intent-1');
+            if (link1) link1.href = makeBskyComposeUrl(postText);
+
+            const cnt = card.querySelector(`#th-cnt-${num}`);
+            ta.addEventListener('input', () => {
+              const l = ta.value.length;
+              cnt.textContent = `${l} / 300 chars`;
+              cnt.className = l <= 300 ? 'char-count-ok' : 'char-count-over';
+              if (link1) link1.href = makeBskyComposeUrl(ta.value);
+            });
+            card.querySelector(`#th-cp-${num}`).addEventListener('click', async function() {
+              await navigator.clipboard.writeText(ta.value);
+              this.textContent = `Copied ${num}/3!`;
+              setTimeout(() => this.textContent = `Copy Post ${num}/3`, 2000);
+            });
+          });
+
+          if (posts.length) {
+            document.getElementById('thread-publish-bar').style.display = 'flex';
+          }
+          threadBtn.textContent = 'Regenerate Thread (3 Posts)';
+        } catch {
+          statusEl.textContent = 'Unable to build 3-post thread right now. Please try again.';
+          threadBtn.textContent = 'Draft Bluesky Thread (3 Posts)';
+        } finally {
+          threadBtn.disabled = false;
+        }
+      });
+
+      document.getElementById('thread-publish-btn').addEventListener('click', function() {
+        const textareas = Array.from(document.querySelectorAll('#thread-list .thread-ta'));
+        const posts = textareas.map(t => t.value.trim()).filter(Boolean);
+        if (!posts.length) return;
+        const attach = Boolean(latestImageState && document.getElementById('thread-attach-card').checked);
+        publishToBluesky({
+          posts,
+          attachCard: attach,
+          btnEl: this,
+          statusEl: document.getElementById('thread-publish-status')
+        });
+      });
+
+      radBtn.addEventListener('click', async () => {
+        const activeLens = selectedLens;
+        const activeOp = selectedOp;
+        const loader = document.getElementById('image-loading');
+        const box = document.getElementById('image-container');
+        radBtn.disabled = true;
+        radBtn.textContent = `Painting via ${activeLens}...`;
+        loader.style.display = 'block';
+        box.innerHTML = '';
+
+        try {
+          const res = await fetch('/generate-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: tier3, radiance_lens: activeLens, primary_operator: activeOp })
+          });
+          if (!res.ok) throw new Error('Failed');
+          const data = await res.json();
+          const url = data.image_url;
+
+          latestImageState = { url, op: activeOp, lens: activeLens };
+          document.getElementById('single-attach-wrap').style.display = 'flex';
+          document.getElementById('thread-attach-wrap').style.display = 'flex';
+
+          // Archive artwork permanently to Google Drive & Master Ledger in the background
+          const qParams = new URLSearchParams(window.location.search);
+          const triadW1 = qParams.get('w1') || localStorage.getItem('w1') || '';
+          const triadW2 = qParams.get('w2') || localStorage.getItem('w2') || '';
+          const triadW3 = qParams.get('w3') || localStorage.getItem('w3') || '';
+
+          if (triadW1 && triadW2 && triadW3 && url) {
+            fetch('/api/ledger/save-radiance', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                w1: triadW1,
+                w2: triadW2,
+                w3: triadW3,
+                image_url: url,
+                radiance_prompt: tier3,
+                radiance_lens: activeLens
+              })
+            }).catch(err => console.warn('Radiance gallery archive note:', err));
+          }
+
+          box.innerHTML = `
+            <img src="${url}" alt="Radiance (${activeLens})" style="max-width:100%;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.3);" />
+            <div class="image-actions">
+              <button type="button" id="dl-card-btn" class="primary-accent-button">Download Bluesky Card (4:5)</button>
+              <a href="${url}" download="context-finder-radiance.png" target="_blank" rel="noopener" class="secondary-button">Open / Save Raw Image</a>
+              <button type="button" id="cp-alt-btn" class="secondary-button">Copy Alt Text</button>
+            </div>`;
+
+          document.getElementById('dl-card-btn').addEventListener('click', async function() {
+            this.disabled = true; this.textContent = 'Building Card...';
+            try {
+              const dataUrl = await renderSocialCardDataUrl(url, tier3, activeOp, activeLens);
+              const a = document.createElement('a');
+              a.download = `context-finder-${activeLens.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`;
+              a.href = dataUrl;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              this.textContent = 'Card Downloaded!';
+            } catch {
+              this.textContent = 'Export Failed';
+            }
+            setTimeout(() => { this.disabled = false; this.textContent = 'Download Bluesky Card (4:5)'; }, 2200);
+          });
+
+          document.getElementById('cp-alt-btn').addEventListener('click', async function() {
+            await navigator.clipboard.writeText(`Radiance visual interpretation (${activeOp} • ${activeLens}): ${tier3}`);
+            this.textContent = 'Alt Text Copied!';
+            setTimeout(() => this.textContent = 'Copy Alt Text', 2000);
+          });
+        } catch {
+          box.textContent = 'Unable to visualize at this moment. Please try again.';
+        } finally {
+          radBtn.disabled = false;
+          radBtn.textContent = 'Generate Radiance';
+          loader.style.display = 'none';
+        }
+      });
+    });
+  </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getAuth,
+    onAuthStateChanged,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDCFQxw37naYKIgkiVO-TsqaRmLWcxSH2w",
+    authDomain: "clarity-28d13.firebaseapp.com",
+    projectId: "clarity-28d13",
+    storageBucket: "clarity-28d13.firebasestorage.app",
+    messagingSenderId: "706085666737",
+    appId: "1:706085666737:web:31002d812213ee24e68790",
+    measurementId: "G-BM69Z1LFQR"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  window.__cfGetIdToken = async () => {
+    try {
+      if (auth.currentUser) {
+        return await auth.currentUser.getIdToken();
+      }
+    } catch (err) {
+      console.warn("Could not retrieve Firebase ID token:", err);
+    }
+    return null;
+  };
+
+  const authBtn = document.getElementById("cfAuthBtn");
+  const emailToggleBtn = document.getElementById("cfEmailAuthToggle");
+  const emailModal = document.getElementById("cfEmailModal");
+  const emailInput = document.getElementById("cfEmailInput");
+  const passwordInput = document.getElementById("cfPasswordInput");
+  const emailSignInBtn = document.getElementById("cfEmailSignInBtn");
+  const emailSignUpBtn = document.getElementById("cfEmailSignUpBtn");
+  const emailCloseBtn = document.getElementById("cfEmailCloseBtn");
+  const saveBtn = document.getElementById("saveFavoriteBtn");
+  const statusEl = document.getElementById("favoriteStatus");
+
+  onAuthStateChanged(auth, (user) => {
+    if (authBtn) {
+      authBtn.textContent = user
+        ? `Signed in: ${user.displayName || user.email || "Member"} (Sign Out)`
+        : "Sign In with Google";
+    }
+    if (emailToggleBtn) {
+      emailToggleBtn.style.display = user ? "none" : "";
+    }
+    if (user && emailModal) {
+      emailModal.style.display = "none";
+    }
+  });
+
+  authBtn?.addEventListener("click", async () => {
+    try {
+      if (auth.currentUser) {
+        await signOut(auth);
+        if (statusEl) statusEl.textContent = "Signed out.";
+      } else {
+        await signInWithPopup(auth, googleProvider);
+        if (statusEl) statusEl.textContent = "Signed in with Google.";
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Sign-in error: ${err.message}`;
+    }
+  });
+
+  emailToggleBtn?.addEventListener("click", () => {
+    if (emailModal) {
+      emailModal.style.display = emailModal.style.display === "none" ? "block" : "none";
+    }
+  });
+
+  emailCloseBtn?.addEventListener("click", () => {
+    if (emailModal) emailModal.style.display = "none";
+  });
+
+  emailSignInBtn?.addEventListener("click", async () => {
+    try {
+      await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      if (statusEl) statusEl.textContent = "Signed in.";
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Email sign-in error: ${err.message}`;
+    }
+  });
+
+  emailSignUpBtn?.addEventListener("click", async () => {
+    try {
+      await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      if (statusEl) statusEl.textContent = "Account created and signed in.";
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Sign-up error: ${err.message}`;
+    }
+  });
+
+  saveBtn?.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user) {
+      if (statusEl) statusEl.textContent = "Sign in first to save to My Collection.";
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const word1 = (params.get("w1") || localStorage.getItem("word_1") || "").trim();
+    const word2 = (params.get("w2") || localStorage.getItem("word_2") || "").trim();
+    const word3 = (params.get("w3") || localStorage.getItem("word_3") || "").trim();
+
+    const tier1 = (
+      document.getElementById("tier1")?.textContent ||
+      document.getElementById("summary1")?.textContent ||
+      localStorage.getItem("summary_1") ||
+      ""
+    ).trim();
+    const tier2 = (
+      document.getElementById("tier2")?.textContent ||
+      document.getElementById("summary2")?.textContent ||
+      localStorage.getItem("summary_2") ||
+      ""
+    ).trim();
+    const tier3 = (
+      document.getElementById("tier3")?.textContent ||
+      document.getElementById("summary3")?.textContent ||
+      localStorage.getItem("summary_3") ||
+      ""
+    ).trim();
+
+    const radianceUrl = (
+      window.__lastSavedRadianceUrl ||
+      localStorage.getItem("radiance_drive_url") ||
+      document.querySelector("#radianceImage, .radiance-art-img")?.getAttribute("src") ||
+      ""
+    ).trim();
+    const radianceLens = (
+      localStorage.getItem("radiance_lens") ||
+      document.getElementById("radianceLensLabel")?.textContent ||
+      ""
+    ).trim();
+
+    if (!(word1 && word2 && word3)) {
+      if (statusEl) statusEl.textContent = "Missing triad words to save.";
+      return;
+    }
+
+    try {
+      if (statusEl) statusEl.textContent = "Saving to My Collection...";
+      const token = await user.getIdToken();
+      const res = await fetch("/api/favorites/save", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          word_1: word1,
+          word_2: word2,
+          word_3: word3,
+          tier_1: tier1,
+          tier_2: tier2,
+          tier_3: tier3,
+          operator: (localStorage.getItem("primary_operator") || "").trim(),
+          radiance_url: radianceUrl,
+          radiance_lens: radianceLens
+        })
+      });
+      const data = await res.json();
+      if (statusEl) {
+        statusEl.textContent = res.ok
+          ? "Saved to My Collection."
+          : (data.message || "Could not save favorite.");
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Save error: ${err.message}`;
+    }
+  });
+</script>
+</body>
+</html>
