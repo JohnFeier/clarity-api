@@ -95,7 +95,16 @@
     </div>
   </div>
 
-  <div class="results-card">
+  <div id="view-mode-bar" class="results-card view-mode-bar" style="display:none;">
+    <span class="view-mode-label">Synthesis Representation <span id="focal-status-chip" class="focal-readout" style="margin-left:8px;"></span></span>
+    <div class="view-switch-group" role="group" aria-label="Particle or Wave view">
+      <button type="button" id="btn-particle-view" class="view-mode-btn active">Particle (3 Tiers)</button>
+      <button type="button" id="btn-wave-view" class="view-mode-btn">Wave (Continuous)</button>
+    </div>
+  </div>
+
+  <div id="particle-tiers-container">
+    <div class="results-card">
     <h2 class="stage-heading">Clarity • Tier 1 — Pairwise Intersections</h2>
     <div class="tier-content" id="tier1"></div>
   </div>
