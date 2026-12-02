@@ -637,7 +637,7 @@
         </section>
     </main>
 
-    <script>
+<script>
       const suggestedSets = [
         { title: "Mind & Meaning", nouns: ["Memory", "Silence", "Horizon"] },
         { title: "Systems & Change", nouns: ["Order", "Entropy", "Pattern"] },
@@ -945,8 +945,14 @@
               bilingual_note: data.bilingual_note || ""
             };
 
+            const preservedSignedIn = localStorage.getItem("cf_signed_in");
+            const preservedUserLabel = localStorage.getItem("cf_user_label");
+
             localStorage.clear();
             sessionStorage.clear();
+
+            if (preservedSignedIn) localStorage.setItem("cf_signed_in", preservedSignedIn);
+            if (preservedUserLabel) localStorage.setItem("cf_user_label", preservedUserLabel);
 
             Object.entries(payload).forEach(([k, v]) => {
               localStorage.setItem(k, v);
@@ -1189,6 +1195,101 @@
 
         const firstEmptyOnLoad = inputs.find(inp => !inp.value.trim()) || n3;
         firstEmptyOnLoad.focus();
+      });
+    </script>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+      import {
+        getAuth,
+        onAuthStateChanged,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signInWithEmailAndPassword,
+        createUserWithEmailAndPassword,
+        signOut
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyDCFQxw37naYKIgkiVO-TsqaRmLWcxSH2w",
+        authDomain: "clarity-28d13.firebaseapp.com",
+        projectId: "clarity-28d13",
+        storageBucket: "clarity-28d13.firebasestorage.app",
+        messagingSenderId: "706085666737",
+        appId: "1:706085666737:web:31002d812213ee24e68790",
+        measurementId: "G-BM69Z1LFQR"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const googleProvider = new GoogleAuthProvider();
+
+      const authBtn = document.getElementById("cfHomeAuthBtn");
+      const emailToggleBtn = document.getElementById("cfHomeEmailToggle");
+      const emailModal = document.getElementById("cfHomeEmailModal");
+      const emailInput = document.getElementById("cfHomeEmailInput");
+      const passwordInput = document.getElementById("cfHomePasswordInput");
+      const emailSignInBtn = document.getElementById("cfHomeEmailSignInBtn");
+      const emailSignUpBtn = document.getElementById("cfHomeEmailSignUpBtn");
+      const emailCloseBtn = document.getElementById("cfHomeEmailCloseBtn");
+      const statusEl = document.getElementById("cfHomeAuthStatus");
+
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          const label = user.displayName || user.email || "Member";
+          localStorage.setItem("cf_signed_in", "1");
+          localStorage.setItem("cf_user_label", label);
+          if (authBtn) authBtn.textContent = `Signed in: ${label} (Sign Out)`;
+          if (emailToggleBtn) emailToggleBtn.style.display = "none";
+          if (emailModal) emailModal.style.display = "none";
+        } else {
+          localStorage.removeItem("cf_signed_in");
+          localStorage.removeItem("cf_user_label");
+          if (authBtn) authBtn.textContent = "Sign In with Google";
+          if (emailToggleBtn) emailToggleBtn.style.display = "";
+        }
+      });
+
+      authBtn?.addEventListener("click", async () => {
+        try {
+          if (auth.currentUser) {
+            await signOut(auth);
+            if (statusEl) statusEl.textContent = "Signed out.";
+          } else {
+            await signInWithPopup(auth, googleProvider);
+            if (statusEl) statusEl.textContent = "Signed in with Google.";
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = `Sign-in error: ${err.message}`;
+        }
+      });
+
+      emailToggleBtn?.addEventListener("click", () => {
+        if (emailModal) {
+          emailModal.style.display = emailModal.style.display === "none" ? "block" : "none";
+        }
+      });
+
+      emailCloseBtn?.addEventListener("click", () => {
+        if (emailModal) emailModal.style.display = "none";
+      });
+
+      emailSignInBtn?.addEventListener("click", async () => {
+        try {
+          await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+          if (statusEl) statusEl.textContent = "Signed in.";
+        } catch (err) {
+          if (statusEl) statusEl.textContent = `Email sign-in error: ${err.message}`;
+        }
+      });
+
+      emailSignUpBtn?.addEventListener("click", async () => {
+        try {
+          await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+          if (statusEl) statusEl.textContent = "Account created and signed in.";
+        } catch (err) {
+          if (statusEl) statusEl.textContent = `Sign-up error: ${err.message}`;
+        }
       });
     </script>
 </body>
