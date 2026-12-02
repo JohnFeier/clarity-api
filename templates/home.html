@@ -490,8 +490,22 @@
     </style>
 </head>
 <body class="inner-page-body">
-    <main class="variable-entry-card">
-        <header style="text-align: center;">
+  <div id="cfHomeAuthBar" class="cf-auth-bar" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:10px auto;max-width:920px;padding:0 12px;">
+    <span id="cfHomeAuthStatus" style="font-size:.85rem;color:#005f5f;font-weight:600;"></span>
+    <button type="button" id="cfHomeAuthBtn" class="secondary-button" style="padding:.35rem .75rem;font-size:.82rem;">Sign In with Google</button>
+    <button type="button" id="cfHomeEmailToggle" class="secondary-button" style="padding:.35rem .75rem;font-size:.82rem;">Email Sign In</button>
+  </div>
+
+  <div id="cfHomeEmailModal" style="display:none;max-width:920px;margin:6px auto 12px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.75);border:1px solid rgba(0,128,128,.25);text-align:right;">
+    <input type="email" id="cfHomeEmailInput" placeholder="Email address" autocomplete="email" style="padding:.35rem .6rem;border-radius:6px;border:1px solid #008080;">
+    <input type="password" id="cfHomePasswordInput" placeholder="Password (6+ chars)" autocomplete="current-password" style="padding:.35rem .6rem;border-radius:6px;border:1px solid #008080;">
+    <button type="button" id="cfHomeEmailSignInBtn" class="primary-accent-button" style="padding:.35rem .7rem;font-size:.82rem;">Sign In</button>
+    <button type="button" id="cfHomeEmailSignUpBtn" class="secondary-button" style="padding:.35rem .7rem;font-size:.82rem;">Create Account</button>
+    <button type="button" id="cfHomeEmailCloseBtn" class="secondary-button" style="padding:.35rem .7rem;font-size:.82rem;">Close</button>
+  </div>
+
+  <main class="variable-entry-card">  
+         <header style="text-align: center;">
             <h1 class="tier-title">Enter your nouns</h1>
         </header>
 
