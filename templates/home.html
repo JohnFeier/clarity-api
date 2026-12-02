@@ -20,9 +20,94 @@
         border: 0;
       }
 
+      /* Phase 1 (#13): Per-input Refresh a Word row */
+      .noun-input-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .noun-input-row input {
+        flex: 1;
+        margin-bottom: 0 !important;
+      }
+      .word-refresh-btn {
+        flex: 0 0 auto;
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        border: 1.5px solid rgba(0, 128, 128, 0.45);
+        background: rgba(255, 255, 255, 0.85);
+        color: #005f5f;
+        font-size: 1.05rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+      }
+      .word-refresh-btn:hover {
+        background: #005f5f;
+        color: #ffdead;
+        border-color: #005f5f;
+      }
+      .word-refresh-btn:active {
+        transform: rotate(90deg);
+      }
+
+      /* Phase 1 (#2): Signal & Freshness Meter */
+      .signal-meter-box {
+        margin-top: 0.7rem;
+        padding: 0.65rem 0.85rem;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.55);
+        border: 1px solid rgba(0, 128, 128, 0.22);
+        text-align: left;
+      }
+      .signal-meter-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #005f5f;
+        margin-bottom: 5px;
+      }
+      .signal-badge {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 1px 8px;
+        border-radius: 10px;
+        background: rgba(0, 128, 128, 0.12);
+        color: #004d4d;
+        text-transform: none;
+      }
+      .signal-track {
+        width: 100%;
+        height: 7px;
+        border-radius: 999px;
+        background: rgba(0, 77, 77, 0.14);
+        overflow: hidden;
+      }
+      .signal-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #c0392b 0%, #d4af37 50%, #008080 100%);
+        transition: width 0.25s ease, background-color 0.25s ease;
+      }
+      .signal-tip {
+        margin: 5px 0 0;
+        font-size: 0.8rem;
+        color: #2c4a4a;
+        line-height: 1.35;
+      }
+
       /* Phase 2: Lens & Bilingual Controls */
       .lens-panel {
-        margin-top: 0.85rem;
+        margin-top: 0.75rem;
         padding: 0.75rem 0.85rem;
         border-radius: 9px;
         background: rgba(255, 255, 255, 0.55);
@@ -271,17 +356,32 @@
             <h1 class="tier-title">Enter your nouns</h1>
         </header>
 
-        <div class="input-field">
+        <div class="input-field noun-input-row">
             <label for="noun1" class="sr-only">First Noun</label>
             <input type="text" id="noun1" placeholder="First noun" autocomplete="off" />
+            <button type="button" class="word-refresh-btn" data-target="noun1" title="Refresh first word" aria-label="Refresh first word">↻</button>
         </div>
-        <div class="input-field">
+        <div class="input-field noun-input-row">
             <label for="noun2" class="sr-only">Second Noun</label>
             <input type="text" id="noun2" placeholder="Second noun" autocomplete="off" />
+            <button type="button" class="word-refresh-btn" data-target="noun2" title="Refresh second word" aria-label="Refresh second word">↻</button>
         </div>
-        <div class="input-field">
+        <div class="input-field noun-input-row">
             <label for="noun3" class="sr-only">Third Noun</label>
             <input type="text" id="noun3" placeholder="Third noun" autocomplete="off" />
+            <button type="button" class="word-refresh-btn" data-target="noun3" title="Refresh third word" aria-label="Refresh third word">↻</button>
+        </div>
+
+        <!-- Phase 1 (#2): Signal & Freshness Meter -->
+        <div class="signal-meter-box" aria-live="polite">
+            <div class="signal-meter-header">
+                <span>Signal &amp; Freshness</span>
+                <span id="signal-badge" class="signal-badge">Awaiting Triad</span>
+            </div>
+            <div class="signal-track">
+                <div id="signal-fill" class="signal-fill"></div>
+            </div>
+            <p id="signal-tip" class="signal-tip">Enter three distinct concepts—sharper nouns unlock richer synthesis.</p>
         </div>
 
         <div class="lens-panel" role="group" aria-label="Synthesis Lens">
@@ -355,6 +455,30 @@
         { title: "Nature & Perception", nouns: ["Shadow", "Clarity", "Resonance"] }
       ];
 
+      const WORD_POOLS = {
+        standard: [
+          "Threshold", "Alchemy", "Inertia", "Resonance", "Horizon", "Solitude",
+          "Momentum", "Catalyst", "Gravity", "Ritual", "Archive", "Friction",
+          "Labyrinth", "Compass", "Mirage", "Harbor", "Echo", "Tide"
+        ],
+        academic: [
+          "Epistemology", "Entropy", "Hegemony", "Symbiosis", "Paradigm", "Agency",
+          "Dialectic", "Sovereignty", "Incentive", "Legitimacy", "Scarcity",
+          "Assimilation", "Feedback Loop", "Bureaucracy", "Normativity", "Arbitrage"
+        ],
+        anglosphere: [
+          "Syllabus", "Office Hours", "Small Talk", "Curfew", "Mentorship",
+          "Feedback", "Internship", "Deadline", "Networking", "Tuition",
+          "Plagiarism", "Hospitality", "Tip", "Dormitory", "Scholarship", "Subtext"
+        ]
+      };
+
+      const GENERIC_WORDS = new Set([
+        "thing", "things", "stuff", "book", "books", "school", "study",
+        "good", "bad", "nice", "people", "person", "life", "world",
+        "time", "way", "day", "work", "man", "woman", "food", "water"
+      ]);
+
       let currentSuggestedSet = null;
       let selectedLens = "standard";
 
@@ -365,257 +489,3 @@
         const listEl = document.getElementById("suggested-noun-list");
         if (titleEl && listEl && currentSuggestedSet) {
           titleEl.textContent = currentSuggestedSet.title;
-          listEl.innerHTML = currentSuggestedSet.nouns
-            .map(noun => `<li>${noun}</li>`)
-            .join("");
-        }
-      }
-
-      function useSuggestedNouns() {
-        if (!currentSuggestedSet) return;
-        document.getElementById("noun1").value = currentSuggestedSet.nouns[0] || "";
-        document.getElementById("noun2").value = currentSuggestedSet.nouns[1] || "";
-        document.getElementById("noun3").value = currentSuggestedSet.nouns[2] || "";
-        document.getElementById("noun3").focus();
-      }
-
-      document.addEventListener("DOMContentLoaded", () => {
-        const n1 = document.getElementById("noun1");
-        const n2 = document.getElementById("noun2");
-        const n3 = document.getElementById("noun3");
-        const inputs = [n1, n2, n3];
-        const lensButtons = document.querySelectorAll(".lens-pill-btn");
-        const bilingualCheckbox = document.getElementById("bilingual-notes-toggle");
-        const activationBtn = document.getElementById("activation-button");
-        const clearBtn = document.getElementById("clear-button");
-        const loading = document.getElementById("loadingMessage");
-
-        lensButtons.forEach(btn => {
-          btn.addEventListener("click", () => {
-            lensButtons.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            selectedLens = btn.dataset.lens || "standard";
-            if (selectedLens === "anglosphere") {
-              bilingualCheckbox.checked = true;
-            }
-          });
-        });
-
-        const params = new URLSearchParams(window.location.search);
-        if (params.get("w1")) n1.value = params.get("w1");
-        if (params.get("w2")) n2.value = params.get("w2");
-        if (params.get("w3")) n3.value = params.get("w3");
-
-        function resetTriad() {
-          if (activationBtn.disabled) return;
-          inputs.forEach(inp => { inp.value = ""; });
-          if (window.location.search) {
-            window.history.replaceState(null, "", "/home");
-          }
-          n1.focus();
-        }
-
-        clearBtn.addEventListener("click", resetTriad);
-
-        inputs.forEach((inp, idx) => {
-          inp.addEventListener("keydown", (e) => {
-            if (e.key === "Escape") {
-              e.preventDefault();
-              resetTriad();
-              return;
-            }
-            if (e.key === "Enter") {
-              e.preventDefault();
-              if (e.ctrlKey || e.metaKey || idx === inputs.length - 1) {
-                activationBtn.click();
-              } else {
-                inputs[idx + 1].focus();
-              }
-            }
-          });
-        });
-
-        activationBtn.addEventListener("click", async () => {
-          const noun1 = n1.value.trim();
-          const noun2 = n2.value.trim();
-          const noun3 = n3.value.trim();
-
-          const variables = [noun1, noun2, noun3].filter(Boolean);
-          if (variables.length < 3) {
-            alert('Clarity requires three nouns to run the logic funnel.');
-            const firstEmpty = inputs.find(inp => !inp.value.trim());
-            if (firstEmpty) firstEmpty.focus();
-            return;
-          }
-
-          activationBtn.disabled = true;
-          clearBtn.disabled = true;
-          loading.style.display = "block";
-
-          try {
-            const response = await fetch('/process', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                variables,
-                lens: selectedLens,
-                bilingual_notes: Boolean(bilingualCheckbox && bilingualCheckbox.checked)
-              })
-            });
-
-            if (!response.ok) throw new Error('Server response was not ok');
-
-            const data = await response.json();
-
-            if (!data || !data.summary_3) {
-              throw new Error(data.error || "Empty synthesis returned from server.");
-            }
-
-            const payload = {
-              w1: noun1,
-              w2: noun2,
-              w3: noun3,
-              summary_1: data.summary_1 || "",
-              summary_2: data.summary_2 || "",
-              summary_3: data.summary_3 || "",
-              radiance: data.radiance || "",
-              radiance_lens: data.radiance_lens || "Mirror of Becoming",
-              primary_operator: (data.operators && data.operators.primary) || "FORGE",
-              lens: data.lens || selectedLens,
-              bilingual_note: data.bilingual_note || ""
-            };
-
-            localStorage.clear();
-            sessionStorage.clear();
-
-            Object.entries(payload).forEach(([k, v]) => {
-              localStorage.setItem(k, v);
-              sessionStorage.setItem(k, v);
-            });
-
-            const shareQuery = new URLSearchParams({ w1: noun1, w2: noun2, w3: noun3 }).toString();
-            window.location.href = `/results?${shareQuery}`;
-          } catch (error) {
-            console.error("Fetch error:", error);
-            alert(`Error: ${error.message}. Please try again.`);
-          } finally {
-            activationBtn.disabled = false;
-            clearBtn.disabled = false;
-            loading.style.display = "none";
-          }
-        });
-
-        /* ===== PASTE-TEXT & LIVE NEWS TRIAD EXTRACTOR ===== */
-        const extractBox = document.getElementById("extract-source-text");
-        const extractStatus = document.getElementById("extract-status");
-        const fillBtn = document.getElementById("extract-fill-btn");
-        const runBtn = document.getElementById("extract-run-btn");
-
-        async function runTriadExtraction(text, autoSubmit) {
-          const clean = (text || "").trim();
-          if (!clean) {
-            extractStatus.textContent = "Paste a headline, post, or paragraph first.";
-            extractBox.focus();
-            return;
-          }
-
-          fillBtn.disabled = true;
-          runBtn.disabled = true;
-          extractStatus.textContent = "Isolating 3 high-tension nouns...";
-
-          try {
-            const resp = await fetch("/extract-triad", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text: clean })
-            });
-            const data = await resp.json();
-            if (!resp.ok) throw new Error(data.error || "Extraction failed");
-
-            const nouns = data.nouns || [];
-            n1.value = nouns[0] || "";
-            n2.value = nouns[1] || "";
-            n3.value = nouns[2] || "";
-            extractStatus.textContent = `Extracted: ${nouns.join(" • ")}`;
-
-            if (autoSubmit && nouns.length === 3) {
-              window.scrollTo({ top: 0, behavior: "smooth" });
-              activationBtn.click();
-            } else {
-              n1.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
-          } catch (err) {
-            extractStatus.textContent = `Error: ${err.message}`;
-          } finally {
-            fillBtn.disabled = false;
-            runBtn.disabled = false;
-          }
-        }
-
-        fillBtn.addEventListener("click", () => runTriadExtraction(extractBox.value, false));
-        runBtn.addEventListener("click", () => runTriadExtraction(extractBox.value, true));
-
-        /* ===== LIVE RSS NEWS RADAR ===== */
-        const newsListEl = document.getElementById("news-list");
-        const newsStatusEl = document.getElementById("news-status");
-        const refreshNewsBtn = document.getElementById("refresh-news-btn");
-
-        function escapeHtml(str) {
-          return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        }
-
-        async function loadNewsRadar() {
-          refreshNewsBtn.disabled = true;
-          newsStatusEl.textContent = "Fetching live headlines from NPR, BBC & ScienceDaily...";
-          newsListEl.innerHTML = "";
-
-          try {
-            const resp = await fetch("/api/news-feed");
-            const data = await resp.json();
-            const items = data.items || [];
-            if (!items.length) {
-              newsStatusEl.textContent = "No headlines available right now. Click Refresh Feed to retry.";
-              return;
-            }
-            newsStatusEl.textContent = "";
-
-            items.forEach(item => {
-              const card = document.createElement("div");
-              card.className = "news-card";
-              card.innerHTML = `
-                <div class="news-source">${escapeHtml(item.source)}</div>
-                <div class="news-title">${escapeHtml(item.title)}</div>
-                <div class="news-summary">${escapeHtml(item.summary)}</div>
-                <div class="news-card-footer">
-                  <button type="button" class="mini-outline-btn news-fill-btn">Fill Nouns</button>
-                  <button type="button" class="mini-btn news-synth-btn">Synthesize Triad →</button>
-                </div>`;
-              newsListEl.appendChild(card);
-
-              const combined = `${item.title}. ${item.summary}`;
-              card.querySelector(".news-fill-btn").addEventListener("click", () => {
-                extractBox.value = combined;
-                runTriadExtraction(combined, false);
-              });
-              card.querySelector(".news-synth-btn").addEventListener("click", () => {
-                extractBox.value = combined;
-                runTriadExtraction(combined, true);
-              });
-            });
-          } catch {
-            newsStatusEl.textContent = "Unable to load news radar right now.";
-          } finally {
-            refreshNewsBtn.disabled = false;
-          }
-        }
-
-        refreshNewsBtn.addEventListener("click", loadNewsRadar);
-        loadNewsRadar();
-        displaySuggestedSet();
-
-        const firstEmptyOnLoad = inputs.find(inp => !inp.value.trim()) || n3;
-        firstEmptyOnLoad.focus();
-      });
-    </script>
-</body>
-</html>
