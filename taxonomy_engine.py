@@ -132,14 +132,14 @@ def init_db():
 
 
 def _classify_unknown_noun(noun):
-    """Assigns a brand-new user word to the closest of the 31 Kumu domains and queues it as a candidate."""
+    """Assigns a brand-new user word to the closest of the 31 Kumu domains and queues English words as candidates."""
     if not _ALL_GROUPS:
         return ["General"]
 
     sorted_groups = sorted(_ALL_GROUPS)
     prompt = (
-        f"Classify the concept '{noun}' into the single best-fitting domain from this exact list:\n"
-        f"{', '.join(sorted_groups)}\n\n"
+        f"Classify the concept '{noun}' (in whatever language it is written) into the single best-fitting domain "
+        f"from this exact list:\n{', '.join(sorted_groups)}\n\n"
         "Respond with ONLY the exact domain name from the list above."
     )
     try:
@@ -158,29 +158,30 @@ def _classify_unknown_noun(noun):
         print(f"[Taxonomy] Dynamic classification fallback for '{noun}': {e}")
         matched = "General"
 
-    try:
-        init_db()
-        conn = sqlite3.connect(DB_PATH)
-        now = datetime.now(timezone.utc).isoformat()
-        conn.execute("""
-            INSERT INTO candidate_nouns (noun, assigned_domain, times_seen, first_seen)
-            VALUES (?, ?, 1, ?)
-            ON CONFLICT(noun) DO UPDATE SET times_seen = times_seen + 1
-        """, (noun.lower(), matched, now))
-        conn.commit()
-        conn.close()
+    # Only queue English/ASCII words into the Kumu candidate taxonomy
+    if noun.isascii():
+        try:
+            init_db()
+            conn = sqlite3.connect(DB_PATH)
+            now = datetime.now(timezone.utc).isoformat()
+            conn.execute("""
+                INSERT INTO candidate_nouns (noun, assigned_domain, times_seen, first_seen)
+                VALUES (?, ?, 1, ?)
+                ON CONFLICT(noun) DO UPDATE SET times_seen = times_seen + 1
+            """, (noun.lower(), matched, now))
+            conn.commit()
+            conn.close()
 
-        _post_to_sheets({
-            "table": "candidates",
-            "noun": noun.lower(),
-            "assigned_domain": matched,
-            "first_seen": now
-        })
-    except Exception as db_err:
-        print(f"[Taxonomy] Candidate noun log skipped: {db_err}")
+            _post_to_sheets({
+                "table": "candidates",
+                "noun": noun.lower(),
+                "assigned_domain": matched,
+                "first_seen": now
+            })
+        except Exception as db_err:
+            print(f"[Taxonomy] Candidate noun log skipped: {db_err}")
 
     return [matched]
-
 
 def lookup_nouns(nouns):
     """Returns structural metadata for each input word from Google_Sheet_for_Kumu.csv."""
