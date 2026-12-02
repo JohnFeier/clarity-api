@@ -230,11 +230,18 @@ def process():
     try:
         data = request.get_json(force=True)
         variables = data.get('variables', [])
+        lens = (data.get('lens') or 'standard').strip().lower()
+        raw_bilingual = data.get('bilingual_notes', False)
+        bilingual_notes = str(raw_bilingual).strip().lower() in {"true", "1", "yes", "on"}
         
         if not variables or len(variables) < 3:
             return jsonify({"error": "Three words are required."}), 400
 
-        funnel_results = run_clarity_funnel(variables)
+        funnel_results = run_clarity_funnel(
+            variables,
+            lens=lens,
+            bilingual_notes=bilingual_notes
+        )
 
         t1_combined = f"Intersections: {funnel_results['tier_1']['ab']} | {funnel_results['tier_1']['bc']} | {funnel_results['tier_1']['ac']}"
         t2_combined = f"Syntheses: {funnel_results['tier_2']['abbc']} and {funnel_results['tier_2']['bcac']}"
@@ -257,6 +264,8 @@ def process():
             "radiance": radiance_output,
             "radiance_lens": selected_signature["name"],
             "funnel_mode": funnel_results.get("funnel_mode", "triangulation"),
+            "lens": funnel_results.get("lens", "standard"),
+            "bilingual_note": funnel_results.get("bilingual_note", ""),
             "operators": operators
         }), 200
 
@@ -824,4 +833,3 @@ def delete_favorite(fav_id):
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port, debug=True)
-
