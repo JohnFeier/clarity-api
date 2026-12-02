@@ -824,6 +824,145 @@
     }
     renderMyCollection(auth.currentUser);
   });
+    <section id="saved-stream-chains-section" class="results-card" style="margin-top:20px;">
+  <h2 class="stage-heading">
+    Saved Stream Chains
+    <span id="stream-chains-count" class="lens-pill-badge">0</span>
+  </h2>
+  <div id="saved-stream-chains-status" style="font-size:.9rem;color:#005f5f;margin-bottom:10px;">
+    Loading saved chains...
+  </div>
+  <div id="saved-stream-chains-list"></div>
+</section>
+
+<script>
+  (function () {
+    const listEl = document.getElementById("saved-stream-chains-list");
+    const statusEl = document.getElementById("saved-stream-chains-status");
+    const countBadge = document.getElementById("stream-chains-count");
+    if (!listEl || !statusEl) return;
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function normalizeChainSteps(chain) {
+      const rawSteps = Array.isArray(chain.steps) ? chain.steps : [];
+      return rawSteps
+        .map((s, idx) => {
+          const nouns = Array.isArray(s.nouns)
+            ? s.nouns.map(x => String(x || "").trim()).filter(Boolean)
+            : (Array.isArray(s.words) ? s.words.map(x => String(x || "").trim()).filter(Boolean) : []);
+          if (nouns.length < 3) return null;
+          return {
+            sig: s.sig || `${nouns[0].toLowerCase()}|${nouns[1].toLowerCase()}|${nouns[2].toLowerCase()}`,
+            step: s.step || idx + 1,
+            words: nouns.slice(0, 3),
+            nouns: nouns.slice(0, 3),
+            focal_star: String(s.focal_star || nouns[0]).trim(),
+            lens: String(s.lens || chain.lens || "standard").trim(),
+            summary_3: String(s.summary_3 || "").trim()
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function reloadStreamChain(steps) {
+      if (!Array.isArray(steps) || !steps.length) return;
+      const lastStep = steps[steps.length - 1];
+      const [w1, w2, w3] = lastStep.nouns;
+
+      sessionStorage.setItem("cf_stream_chain", JSON.stringify(steps));
+      localStorage.setItem("cf_stream_chain", JSON.stringify(steps));
+      localStorage.setItem("w1", w1);
+      localStorage.setItem("w2", w2);
+      localStorage.setItem("w3", w3);
+      localStorage.setItem("focal_star", lastStep.focal_star || w1);
+      localStorage.setItem("lens", lastStep.lens || "standard");
+      if (lastStep.summary_3) {
+        localStorage.setItem("summary_3", lastStep.summary_3);
+      }
+
+      const query = new URLSearchParams({ w1, w2, w3 }).toString();
+      window.location.href = `/results?${query}`;
+    }
+
+    function renderChains(chains) {
+      if (countBadge) countBadge.textContent = String(chains.length);
+      if (!chains.length) {
+        statusEl.textContent = "No saved stream chains yet. Roll triads in Stream Mode on /results and click Save Stream Chain.";
+        listEl.innerHTML = "";
+        return;
+      }
+
+      statusEl.textContent = "";
+      listEl.innerHTML = "";
+
+      chains.forEach((chain) => {
+        const steps = normalizeChainSteps(chain);
+        if (!steps.length) return;
+
+        const title = chain.title || steps.flatMap(s => s.nouns).filter((v, i, a) =>
+          a.findIndex(x => x.toLowerCase() === v.toLowerCase()) === i
+        ).join(" → ");
+
+        const card = document.createElement("div");
+        card.className = "results-card";
+        card.style.marginBottom = "12px";
+
+        const stepsHtml = steps.map((s) => {
+          const triadLabel = s.nouns.map(esc).join(" • ");
+          const summaryPreview = s.summary_3 ? `<div style="font-size:.88rem;color:#2c4a4a;margin-top:3px;">${esc(s.summary_3)}</div>` : "";
+          return `
+            <div style="padding:6px 0;border-top:1px dashed rgba(0,128,128,.2);">
+              <strong style="color:#005f5f;font-size:.86rem;">Step ${s.step}: ${triadLabel}</strong>
+              <span style="font-size:.76rem;color:#556b6b;margin-left:8px;">★ ${esc(s.focal_star)} • ${esc(s.lens)}</span>
+              ${summaryPreview}
+            </div>`;
+        }).join("");
+
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <div style="font-weight:700;color:#004d4d;font-size:1rem;">${esc(title)}</div>
+              <div style="font-size:.8rem;color:#4a6363;">${steps.length} step${steps.length > 1 ? "s" : ""} • Lens: ${esc(chain.lens || "standard")}</div>
+            </div>
+            <button type="button" class="primary-accent-button load-chain-btn">Load Chain →</button>
+          </div>
+          ${stepsHtml}`;
+
+        card.querySelector(".load-chain-btn")?.addEventListener("click", () => {
+          reloadStreamChain(steps);
+        });
+
+        listEl.appendChild(card);
+      });
+    }
+
+    async function loadSavedChains() {
+      try {
+        const headers = {};
+        if (typeof window.__cfGetIdToken === "function") {
+          const token = await window.__cfGetIdToken();
+          if (token) headers["Authorization"] = `Bearer ${token}`;
+        }
+        const resp = await fetch("/api/stream-chains", { headers });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || "Could not load stream chains.");
+        renderChains(Array.isArray(data.chains) ? data.chains : []);
+      } catch (err) {
+        statusEl.textContent = `Could not load saved chains: ${err.message}`;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setTimeout(loadSavedChains, 250);
+    });
+  })();
 </script>
 </body>
 </html>
