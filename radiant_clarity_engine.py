@@ -162,15 +162,59 @@ def get_signature_by_name_or_operator(lens_name="", primary_operator=""):
     return get_signature_for_operator(primary_operator)
 
 
+def _has_non_ascii(text):
+    return any(ord(ch) > 127 for ch in (text or ""))
+
+
+def _translate_scene_to_english_visuals(core_synthesis, sig):
+    """Translates non-English or culturally nuanced synthesis text into concrete English visual cues."""
+    scene_text = (core_synthesis or "").strip()
+    if not scene_text:
+        return sig["visual_motif"]
+
+    if not _has_non_ascii(scene_text):
+        return scene_text
+
+    try:
+        resp = openai.ChatCompletion.create(
+            model="gpt-4o-mini",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You translate conceptual or poetic descriptions (including Vietnamese) into "
+                        "vivid, concrete English visual scene descriptions for image generation. "
+                        "Output ONLY 1-2 concise English sentences describing physical imagery, light, "
+                        "objects, and atmosphere—no non-English words, no quotes, no meta commentary."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Visual Lens: {sig['name']} ({sig['visual_motif']})\n"
+                        f"Source Concept: {scene_text}"
+                    )
+                }
+            ],
+            temperature=0.4,
+            max_tokens=110
+        )
+        translated = (resp.choices[0].message.content or "").strip()
+        return translated or scene_text
+    except Exception:
+        return scene_text
+
+
 def build_radiance_image_prompt(core_synthesis, lens_name="", primary_operator=""):
     """Constructs an operator-tailored visual art direction prompt for /generate-image."""
     sig = get_signature_by_name_or_operator(lens_name=lens_name, primary_operator=primary_operator)
+    visual_scene = _translate_scene_to_english_visuals(core_synthesis, sig)
     return (
         f"Visual Lens: {sig['name']} ({sig['operator']} Force Vector). "
         f"Artistic Direction & Palette: {sig['visual_style']} "
         f"Symbolic Motif: {sig['visual_motif']}. "
-        f"Conceptual Scene to Depict: {core_synthesis} "
-        f"Ultra-detailed, museum-grade symbolic artwork, rich atmospheric depth, zero cluttered labels or gibberish text."
+        f"Conceptual Scene to Depict: {visual_scene} "
+        f"Ultra-detailed, museum-grade symbolic artwork, rich atmospheric depth, zero text, zero letters, zero watermarks."
     )
 
 
@@ -183,12 +227,21 @@ def run_radiance_engine(noun1, noun2, noun3, signature, secondary_operator=""):
         if secondary_operator else ""
     )
 
+    non_english_input = any(_has_non_ascii(w) for w in (noun1, noun2, noun3))
+    language_guidance = (
+        "- Language & Cultural Register: One or more concepts use non-English/Tiếng Việt phrasing. "
+        "Honor their authentic cultural and emotional nuance naturally rather than forcing stiff literal glosses. "
+        "Write the response in Vietnamese if the concepts are primarily Vietnamese, or in clear poetic English "
+        "with subtle parenthetical Tiếng Việt resonance where helpful.\n"
+        if non_english_input else ""
+    )
+
     prompt = f"""
     Interpret the relationship between the concepts **{noun1}**, **{noun2}**, and **{noun3}** 
     using the following interpretive lens:
 
 - Signature: {signature['name']} (Force Vector: {signature.get('operator', 'FORGE')})
-{secondary_note}- Perspective: {signature['perspective']}
+{secondary_note}{language_guidance}- Perspective: {signature['perspective']}
 - Time Orientation: {signature['time']}
 - Agency: {signature['agency']}
 - Scale: {signature['scale']}
