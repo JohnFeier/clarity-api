@@ -55,6 +55,56 @@
         transform: rotate(90deg);
       }
 
+      /* Phase 1 (#9): Diagonal Word Hint */
+      .diagonal-hint-bar {
+        display: none;
+        margin-top: 0.55rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        background: rgba(0, 128, 128, 0.08);
+        border: 1px dashed rgba(0, 128, 128, 0.4);
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 0.82rem;
+        color: #163030;
+      }
+      .diagonal-hint-text strong {
+        color: #005f5f;
+      }
+      .diagonal-hint-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .hint-chip-btn {
+        background: #005f5f;
+        color: #ffdead;
+        border: 1px solid #005f5f;
+        padding: 0.25rem 0.6rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .hint-chip-btn:hover {
+        background: #004747;
+      }
+      .hint-roll-btn {
+        background: transparent;
+        color: #005f5f;
+        border: 1px solid #008080;
+        padding: 0.25rem 0.5rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .hint-roll-btn:hover {
+        background: rgba(0, 128, 128, 0.12);
+      }
+
       /* Phase 1 (#2): Signal & Freshness Meter */
       .signal-meter-box {
         margin-top: 0.7rem;
@@ -238,7 +288,7 @@
         border-bottom-style: solid;
       }
 
-      /* Extractor & Live News Radar */
+      /* Extractor, Reverse Context Finder (#4) & Live News Radar */
       .radar-section {
         margin-top: 1.75rem;
         border-top: 1px solid rgba(0, 128, 128, 0.25);
@@ -258,6 +308,25 @@
         gap: 8px;
         flex-wrap: wrap;
       }
+      .mode-switch-tabs {
+        display: inline-flex;
+        border: 1.5px solid #008080;
+        border-radius: 7px;
+        overflow: hidden;
+      }
+      .mode-tab-btn {
+        background: transparent;
+        color: #005f5f;
+        border: none;
+        padding: 0.28rem 0.65rem;
+        font-size: 0.76rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .mode-tab-btn.active {
+        background: #005f5f;
+        color: #ffdead;
+      }
       .extract-textarea {
         width: 100%;
         box-sizing: border-box;
@@ -271,6 +340,76 @@
         background: #fff;
         color: #163030;
         resize: vertical;
+      }
+      .reverse-panel {
+        display: none;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.6);
+        border: 1px solid rgba(0, 128, 128, 0.25);
+      }
+      .reverse-prompt-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #005f5f;
+        margin: 0 0 8px;
+      }
+      .reverse-guess-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      @media (max-width: 520px) {
+        .reverse-guess-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .reverse-guess-input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 7px 9px;
+        border-radius: 6px;
+        border: 1.5px solid rgba(0, 95, 95, 0.35);
+        font-family: inherit;
+        font-size: 0.88rem;
+        background: #fff;
+        color: #163030;
+      }
+      .reverse-compare-card {
+        display: none;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: rgba(0, 128, 128, 0.08);
+        border-left: 4px solid #005f5f;
+        font-size: 0.85rem;
+        color: #163030;
+      }
+      .reverse-row {
+        margin-bottom: 6px;
+      }
+      .reverse-pill {
+        display: inline-block;
+        padding: 2px 9px;
+        margin: 2px 4px 2px 0;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        background: #fff;
+        color: #004d4d;
+        border: 1px solid rgba(0, 128, 128, 0.3);
+      }
+      .reverse-pill.match {
+        background: #005f5f;
+        color: #ffdead;
+        border-color: #005f5f;
+      }
+      .reverse-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
       }
       .extract-actions {
         display: flex;
@@ -372,6 +511,15 @@
             <button type="button" class="word-refresh-btn" data-target="noun3" title="Refresh third word" aria-label="Refresh third word">↻</button>
         </div>
 
+        <!-- Phase 1 (#9): Diagonal Word Hint -->
+        <div id="diagonal-hint-bar" class="diagonal-hint-bar" aria-live="polite">
+            <span class="diagonal-hint-text">Diagonal angle: <strong id="diagonal-hint-word">Catalyst</strong></span>
+            <div class="diagonal-hint-actions">
+                <button type="button" id="diagonal-roll-btn" class="hint-roll-btn" title="Roll another diagonal concept">↻ Roll</button>
+                <button type="button" id="diagonal-use-btn" class="hint-chip-btn">Use as 3rd Noun</button>
+            </div>
+        </div>
+
         <!-- Phase 1 (#2): Signal & Freshness Meter -->
         <div class="signal-meter-box" aria-live="polite">
             <div class="signal-meter-header">
@@ -391,101 +539,4 @@
                 <button type="button" class="lens-pill-btn" data-lens="academic">Academic</button>
                 <button type="button" class="lens-pill-btn" data-lens="anglosphere">Anglosphere ESL</button>
             </div>
-            <div class="bilingual-row">
-                <input type="checkbox" id="bilingual-notes-toggle" />
-                <label for="bilingual-notes-toggle">Include Tiếng Việt nuance note</label>
-            </div>
-        </div>
-
-        <div class="primary-action-row">
-            <button id="activation-button" type="button">Find Clarity</button>
-            <button id="clear-button" type="button" class="clear-triad-btn" title="Clear all three nouns (Esc)">Clear</button>
-        </div>
-
-        <p class="shortcut-hint">Press <strong>Enter</strong> to step through nouns &amp; submit • <strong>Esc</strong> to clear</p>
-
-        <p id="loadingMessage" aria-live="polite" style="display: none; margin-top: 1rem; font-style: italic; text-align: center;">
-            Finding your Clarity...
-        </p>
-
-        <!-- PASTE-TEXT / BLUESKY POST TRIAD EXTRACTOR -->
-        <section class="radar-section">
-            <h2 class="radar-heading">Extract Triad from Text or Bluesky Post</h2>
-            <textarea id="extract-source-text" class="extract-textarea" placeholder="Paste any Bluesky post, headline, or paragraph here to pull out its 3 core nouns..."></textarea>
-            <div class="extract-actions">
-                <span id="extract-status" style="font-size: 0.82rem; color: #005f5f; font-style: italic;"></span>
-                <div style="display: flex; gap: 8px;">
-                    <button type="button" id="extract-fill-btn" class="mini-outline-btn">Fill Nouns Only</button>
-                    <button type="button" id="extract-run-btn" class="mini-btn">Extract &amp; Synthesize →</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- LIVE FREE RSS NEWS RADAR -->
-        <section class="radar-section">
-            <h2 class="radar-heading">
-                <span>Live News Radar (NPR • BBC • Science)</span>
-                <button type="button" id="refresh-news-btn" class="mini-outline-btn">Refresh Feed</button>
-            </h2>
-            <div id="news-status" style="font-size: 0.84rem; color: #005f5f; font-style: italic;">Loading live headlines...</div>
-            <div id="news-list" class="news-list"></div>
-        </section>
-
-        <section id="suggested-nouns" style="text-align: center;">
-            <h2>Suggested Nouns of the Day</h2>
-            <p id="suggested-title"><em>Loading daily suggestions...</em></p>
-            <ul id="suggested-noun-list"></ul>
-            <button class="back-button" onclick="useSuggestedNouns()" type="button" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
-                Try These
-            </button>
-            <div>
-                <a href="/ledger" class="ledger-nav-link">Explore Master Ledger &amp; Domain Constellation →</a>
-            </div>
-        </section>
-    </main>
-
-    <script>
-      const suggestedSets = [
-        { title: "Mind & Meaning", nouns: ["Memory", "Silence", "Horizon"] },
-        { title: "Systems & Change", nouns: ["Order", "Entropy", "Pattern"] },
-        { title: "Human Experience", nouns: ["Solitude", "Belonging", "Purpose"] },
-        { title: "Time & Cycles", nouns: ["Momentum", "Stillness", "Renewal"] },
-        { title: "Creation & Form", nouns: ["Structure", "Intuition", "Synthesis"] },
-        { title: "Society & Perspective", nouns: ["Tradition", "Disruption", "Consensus"] },
-        { title: "Nature & Perception", nouns: ["Shadow", "Clarity", "Resonance"] }
-      ];
-
-      const WORD_POOLS = {
-        standard: [
-          "Threshold", "Alchemy", "Inertia", "Resonance", "Horizon", "Solitude",
-          "Momentum", "Catalyst", "Gravity", "Ritual", "Archive", "Friction",
-          "Labyrinth", "Compass", "Mirage", "Harbor", "Echo", "Tide"
-        ],
-        academic: [
-          "Epistemology", "Entropy", "Hegemony", "Symbiosis", "Paradigm", "Agency",
-          "Dialectic", "Sovereignty", "Incentive", "Legitimacy", "Scarcity",
-          "Assimilation", "Feedback Loop", "Bureaucracy", "Normativity", "Arbitrage"
-        ],
-        anglosphere: [
-          "Syllabus", "Office Hours", "Small Talk", "Curfew", "Mentorship",
-          "Feedback", "Internship", "Deadline", "Networking", "Tuition",
-          "Plagiarism", "Hospitality", "Tip", "Dormitory", "Scholarship", "Subtext"
-        ]
-      };
-
-      const GENERIC_WORDS = new Set([
-        "thing", "things", "stuff", "book", "books", "school", "study",
-        "good", "bad", "nice", "people", "person", "life", "world",
-        "time", "way", "day", "work", "man", "woman", "food", "water"
-      ]);
-
-      let currentSuggestedSet = null;
-      let selectedLens = "standard";
-
-      function displaySuggestedSet() {
-        const dayIndex = new Date().getDate() % suggestedSets.length;
-        currentSuggestedSet = suggestedSets[dayIndex];
-        const titleEl = document.getElementById("suggested-title");
-        const listEl = document.getElementById("suggested-noun-list");
-        if (titleEl && listEl && currentSuggestedSet) {
-          titleEl.textContent = currentSuggestedSet.title;
+            <div class="bilingual-row
