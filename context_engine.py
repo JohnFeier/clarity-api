@@ -221,7 +221,7 @@ def _format_coordinate_brief(profiles=None, roles=None, **kwargs):
         else:
             lines.append(f"Roles -> {str(roles).strip()}")
 
-    def _focal_star_note(focal_star=""):
+   def _focal_star_note(focal_star=""):
     star = str(focal_star or "").strip()
     if not star:
         return ""
