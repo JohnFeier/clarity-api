@@ -277,7 +277,6 @@
         const q = new URLSearchParams({ w1, w2, w3 }).toString();
         if (!hasUrlTriad) window.history.replaceState(null, '', `/results?${q}`);
         document.getElementById('triad-card').style.display = 'flex';
-        document.getElementById('triad-pills').innerHTML = [w1, w2, w3].map(w => `<span class="triad-pill">${w.replace(/</g, '&lt;')}</span>`).join('');
         document.getElementById('tweak-nouns-link').href = `/home?${q}`;
         document.getElementById('share-url-btn').addEventListener('click', async function() {
           await navigator.clipboard.writeText(window.location.href);
@@ -293,7 +292,86 @@
 
       const modeLens = (localStorage.getItem("lens") || "standard").toLowerCase();
       const bilingualNote = (localStorage.getItem("bilingual_note") || "").trim();
+      const lensLabels = {
+        academic: "Academic Mode",
+        bilingual: "Bilingual (EN • VI)",
+        reverse: "Reverse Mode"
+      };
 
+      let focalStar = (localStorage.getItem("focal_star") || w1 || "").trim();
+      const focalChip = document.getElementById("focal-status-chip");
+
+      function renderTriadPills() {
+        const pillsEl = document.getElementById("triad-pills");
+        if (!pillsEl || !(w1 && w2 && w3)) return;
+        const words = [w1, w2, w3];
+        if (!words.some(w => w.toLowerCase() === focalStar.toLowerCase())) {
+          focalStar = w1;
+        }
+        pillsEl.innerHTML = words.map(w => {
+          const isFocal = w.toLowerCase() === focalStar.toLowerCase();
+          const safe = w.replace(/</g, "&lt;");
+          return `<button type="button" class="triad-pill ${isFocal ? "focal-star" : ""}" data-word="${safe}" title="Click to set as Focal Star">${isFocal ? "★ " : ""}${safe}</button>`;
+        }).join("");
+
+        if (focalChip) {
+          focalChip.textContent = `★ Focal: ${focalStar}`;
+        }
+        localStorage.setItem("focal_star", focalStar);
+
+        pillsEl.querySelectorAll(".triad-pill").forEach(btn => {
+          btn.addEventListener("click", () => {
+            focalStar = btn.dataset.word || w1;
+            renderTriadPills();
+          });
+        });
+      }
+
+      if (w1 && w2 && w3) {
+        renderTriadPills();
+        document.getElementById("view-mode-bar").style.display = "flex";
+      }
+
+      // Populate Wave view alongside Particle tiers
+      const waveBody = document.getElementById("wave-flow-body");
+      if (waveBody) {
+        waveBody.innerHTML = [tier1, tier2, tier3]
+          .filter(Boolean)
+          .map(seg => `<div class="wave-flow-segment">${seg.replace(/</g, "&lt;")}</div>`)
+          .join("");
+      }
+      const waveBadge = document.getElementById("wave-lens-badge");
+      if (waveBadge && lensLabels[modeLens]) {
+        waveBadge.textContent = lensLabels[modeLens];
+        waveBadge.style.display = "inline-block";
+      }
+      const waveNoteBox = document.getElementById("wave-bilingual-note");
+      const waveNoteText = document.getElementById("wave-bilingual-text");
+      if (waveNoteBox && waveNoteText && bilingualNote) {
+        waveNoteText.textContent = bilingualNote;
+        waveNoteBox.style.display = "block";
+      }
+
+      const particleBtn = document.getElementById("btn-particle-view");
+      const waveBtn = document.getElementById("btn-wave-view");
+      const particleContainer = document.getElementById("particle-tiers-container");
+      const waveCard = document.getElementById("wave-view-card");
+
+      function setRepresentationMode(mode) {
+        const isWave = mode === "wave";
+        particleBtn.classList.toggle("active", !isWave);
+        waveBtn.classList.toggle("active", isWave);
+        particleContainer.style.display = isWave ? "none" : "block";
+        waveCard.style.display = isWave ? "block" : "none";
+        localStorage.setItem("view_mode", mode);
+      }
+
+      particleBtn?.addEventListener("click", () => setRepresentationMode("particle"));
+      waveBtn?.addEventListener("click", () => setRepresentationMode("wave"));
+      if (localStorage.getItem("view_mode") === "wave") {
+        setRepresentationMode("wave");
+      }
+      
       const lensLabels = {
         academic: "Academic Lens",
         anglosphere: "Anglosphere ESL Lens"
