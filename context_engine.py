@@ -251,25 +251,26 @@ def _run_triangulation_funnel(profiles, roles, lens="standard", focal_star=""):
     coord_brief = _format_coordinate_brief(profiles, roles, focal_star=focal_star)
     anglo_note = _anglosphere_focus_note(lens)
     focal_note = _focal_star_note(focal_star)
+    reg_note = _non_english_register_note(profiles)
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"In ONE concise sentence (under 24 words), reveal the non-obvious intersection between "
-        f"'{a['noun']}' ({', '.join(a['domains'])}) and '{b['noun']}' ({', '.join(b['domains'])}).{anglo_note}",
+        f"'{a['noun']}' ({', '.join(a['domains'])}) and '{b['noun']}' ({', '.join(b['domains'])}).{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
     bc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"In ONE concise sentence (under 24 words), reveal the non-obvious intersection between "
-        f"'{b['noun']}' ({', '.join(b['domains'])}) and '{c['noun']}' ({', '.join(c['domains'])}).{anglo_note}",
+        f"'{b['noun']}' ({', '.join(b['domains'])}) and '{c['noun']}' ({', '.join(c['domains'])}).{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
     ac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"In ONE concise sentence (under 24 words), reveal the non-obvious intersection between "
-        f"'{a['noun']}' ({', '.join(a['domains'])}) and '{c['noun']}' ({', '.join(c['domains'])}).{anglo_note}",
+        f"'{a['noun']}' ({', '.join(a['domains'])}) and '{c['noun']}' ({', '.join(c['domains'])}).{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
@@ -277,14 +278,14 @@ def _run_triangulation_funnel(profiles, roles, lens="standard", focal_star=""):
     abbc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Intersection A-B: {ab}\nIntersection B-C: {bc}\n\n"
-        f"In ONE sharp sentence (under 26 words), synthesize the structural tension where these two intersections converge.{anglo_note}{focal_note}",
+        f"In ONE sharp sentence (under 26 words), synthesize the structural tension where these two intersections converge.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
     bcac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Intersection B-C: {bc}\nIntersection A-C: {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), synthesize the structural tension where these two intersections converge.{anglo_note}{focal_note}",
+        f"In ONE sharp sentence (under 26 words), synthesize the structural tension where these two intersections converge.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
@@ -293,7 +294,7 @@ def _run_triangulation_funnel(profiles, roles, lens="standard", focal_star=""):
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Convergent Synthesis 1: {abbc}\nConvergent Synthesis 2: {bcac}\n\n"
         "Synthesize this into ONE single, vivid, memorable sentence (under 30 words) that captures the deepest "
-        f"truth connecting all three concepts.{anglo_note}{focal_note}",
+        f"truth connecting all three concepts.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
@@ -312,25 +313,26 @@ def _run_operator_funnel(profiles, roles, lens="standard", focal_star=""):
     coord_brief = _format_coordinate_brief(profiles, roles, focal_star=focal_star)
     anglo_note = _anglosphere_focus_note(lens)
     focal_note = _focal_star_note(focal_star)
+    reg_note = _non_english_register_note(profiles)
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Horizontal Addition ({n1['noun']} + {n2['noun']}): In ONE concise sentence (under 24 words), identify what "
-        f"'{n1['noun']}' ({', '.join(n1['domains'])}) and '{n2['noun']}' ({', '.join(n2['domains'])}) share structurally.{anglo_note}",
+        f"'{n1['noun']}' ({', '.join(n1['domains'])}) and '{n2['noun']}' ({', '.join(n2['domains'])}) share structurally.{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
     bc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Horizontal Subtraction ({n1['noun']} - {n2['noun']}): In ONE concise sentence (under 24 words), identify the "
-        f"core structural difference or tension separating '{n1['noun']}' and '{n2['noun']}'.{anglo_note}",
+        f"core structural difference or tension separating '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
     ac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Vertical Operation (({n1['noun']}, {n2['noun']}) acted upon by '{v['noun']}'): In ONE concise sentence (under 24 words), "
-        f"explain how the action '{v['noun']}' transforms, amplifies, or fractures the relationship between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}",
+        f"explain how the action '{v['noun']}' transforms, amplifies, or fractures the relationship between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
@@ -338,14 +340,14 @@ def _run_operator_funnel(profiles, roles, lens="standard", focal_star=""):
     abbc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Shared Ground (N1 + N2): {ab}\nVertical Force ({v['noun']}): {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), show how '{v['noun']}' alters the shared ground between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}",
+        f"In ONE sharp sentence (under 26 words), show how '{v['noun']}' alters the shared ground between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
     bcac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Structural Gap (N1 - N2): {bc}\nVertical Force ({v['noun']}): {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), show how '{v['noun']}' widens or resolves the gap between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}",
+        f"In ONE sharp sentence (under 26 words), show how '{v['noun']}' widens or resolves the gap between '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
@@ -354,7 +356,7 @@ def _run_operator_funnel(profiles, roles, lens="standard", focal_star=""):
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Transformation 1: {abbc}\nTransformation 2: {bcac}\n\n"
         "Synthesize this into ONE single, vivid, memorable sentence (under 30 words) capturing the exact reality event "
-        f"produced when '{v['noun']}' acts upon '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}",
+        f"produced when '{v['noun']}' acts upon '{n1['noun']}' and '{n2['noun']}'.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
@@ -371,25 +373,26 @@ def _run_dual_operator_funnel(profiles, roles, lens="standard", focal_star=""):
     coord_brief = _format_coordinate_brief(profiles, roles, focal_star=focal_star)
     anglo_note = _anglosphere_focus_note(lens)
     focal_note = _focal_star_note(focal_star)
+    reg_note = _non_english_register_note(profiles)
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Force 1 on Anchor ({n1['noun']} × {v1['noun']}): In ONE concise sentence (under 24 words), explain what happens "
-        f"when '{v1['noun']}' acts directly upon '{n1['noun']}' ({', '.join(n1['domains'])}).{anglo_note}",
+        f"when '{v1['noun']}' acts directly upon '{n1['noun']}' ({', '.join(n1['domains'])}).{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
     bc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Force 2 on Anchor ({n1['noun']} × {v2['noun']}): In ONE concise sentence (under 24 words), explain what happens "
-        f"when '{v2['noun']}' acts directly upon '{n1['noun']}' ({', '.join(n1['domains'])}).{anglo_note}",
+        f"when '{v2['noun']}' acts directly upon '{n1['noun']}' ({', '.join(n1['domains'])}).{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
     ac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Operator Collision ({v1['noun']} vs. {v2['noun']}): In ONE concise sentence (under 24 words), reveal whether "
-        f"'{v1['noun']}' and '{v2['noun']}' reinforce, sequence, or counteract each other as forces.{anglo_note}",
+        f"'{v1['noun']}' and '{v2['noun']}' reinforce, sequence, or counteract each other as forces.{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
@@ -397,14 +400,14 @@ def _run_dual_operator_funnel(profiles, roles, lens="standard", focal_star=""):
     abbc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Action 1: {ab}\nAction 2: {bc}\n\n"
-        f"In ONE sharp sentence (under 26 words), synthesize the push-and-pull created when both forces act on '{n1['noun']}'.{anglo_note}{focal_note}",
+        f"In ONE sharp sentence (under 26 words), synthesize the push-and-pull created when both forces act on '{n1['noun']}'.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
     bcac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Action 2: {bc}\nForce Dynamic: {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), show which force dominates '{n1['noun']}' over time and why.{anglo_note}{focal_note}",
+        f"In ONE sharp sentence (under 26 words), show which force dominates '{n1['noun']}' over time and why.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
@@ -413,7 +416,7 @@ def _run_dual_operator_funnel(profiles, roles, lens="standard", focal_star=""):
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Resulting Dynamic 1: {abbc}\nResulting Dynamic 2: {bcac}\n\n"
         "Synthesize this into ONE single, vivid, memorable sentence (under 30 words) capturing the fate of "
-        f"'{n1['noun']}' caught between '{v1['noun']}' and '{v2['noun']}'.{anglo_note}{focal_note}",
+        f"'{n1['noun']}' caught between '{v1['noun']}' and '{v2['noun']}'.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
@@ -428,25 +431,26 @@ def _run_pure_dynamics_funnel(profiles, roles, lens="standard", focal_star=""):
     coord_brief = _format_coordinate_brief(profiles, roles, focal_star=focal_star)
     anglo_note = _anglosphere_focus_note(lens)
     focal_note = _focal_star_note(focal_star)
+    reg_note = _non_english_register_note(profiles)
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Force Pairing 1 ({v1['noun']} × {v2['noun']}): In ONE concise sentence (under 24 words), explain how the action "
-        f"'{v1['noun']}' triggers, amplifies, or resists '{v2['noun']}'.{anglo_note}",
+        f"'{v1['noun']}' triggers, amplifies, or resists '{v2['noun']}'.{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
     bc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Force Pairing 2 ({v2['noun']} × {v3['noun']}): In ONE concise sentence (under 24 words), explain how the action "
-        f"'{v2['noun']}' leads into, collides with, or resolves into '{v3['noun']}'.{anglo_note}",
+        f"'{v2['noun']}' leads into, collides with, or resolves into '{v3['noun']}'.{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
     ac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Arc from '{v1['noun']}' to '{v3['noun']}': In ONE concise sentence (under 24 words), reveal the structural shift "
-        f"between initiating with '{v1['noun']}' and arriving at '{v3['noun']}'.{anglo_note}",
+        f"between initiating with '{v1['noun']}' and arriving at '{v3['noun']}'.{anglo_note}{reg_note}",
         max_tokens=75,
         lens=lens
     )
@@ -454,14 +458,14 @@ def _run_pure_dynamics_funnel(profiles, roles, lens="standard", focal_star=""):
     abbc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"First Transition: {ab}\nSecond Transition: {bc}\n\n"
-        f"In ONE sharp sentence (under 26 words), identify the causal chain or feedback loop linking all three actions.{anglo_note}{focal_note}",
+        f"In ONE sharp sentence (under 26 words), identify the causal chain or feedback loop linking all three actions.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
     bcac = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Second Transition: {bc}\nOverall Arc: {ac}\n\n"
-        f"In ONE sharp sentence (under 26 words), identify the deeper law of change governing this three-step dynamic.{anglo_note}{focal_note}",
+        f"In ONE sharp sentence (under 26 words), identify the deeper law of change governing this three-step dynamic.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
@@ -470,7 +474,7 @@ def _run_pure_dynamics_funnel(profiles, roles, lens="standard", focal_star=""):
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"Causal Chain: {abbc}\nGoverning Law: {bcac}\n\n"
         "Synthesize this into ONE single, vivid, memorable sentence (under 30 words) expressing the universal cycle "
-        f"defined by '{v1['noun']}', '{v2['noun']}', and '{v3['noun']}'.{anglo_note}{focal_note}",
+        f"defined by '{v1['noun']}', '{v2['noun']}', and '{v3['noun']}'.{anglo_note}{focal_note}{reg_note}",
         max_tokens=85,
         lens=lens
     )
