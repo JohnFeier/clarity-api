@@ -113,6 +113,23 @@
     </div>
   </div>
 
+  <div id="stream-mode-card" class="results-card stream-mode-card">
+    <h2 class="stage-heading" style="margin-bottom:8px;">
+      Stream Mode • Rolling Triad Chain
+      <span id="stream-step-badge" class="lens-pill-badge">Step 1</span>
+    </h2>
+    <div id="stream-trail" class="stream-trail" aria-label="Triad chain history"></div>
+    <div class="stream-advance-row">
+      <span class="stream-locked-pair">
+        <span id="stream-dropped-word" class="stream-dropped-tag" title="Dropping oldest noun"></span>
+        <span id="stream-carry-words"></span> →
+      </span>
+      <input type="text" id="stream-next-noun" class="stream-next-input" placeholder="Enter 4th concept (D) to roll forward..." autocomplete="off" />
+      <button type="button" id="stream-roll-btn" class="primary-accent-button">Roll Triad →</button>
+    </div>
+    <div class="stream-suggest-chips" id="stream-suggest-chips"></div>
+  </div>
+
   <div id="view-mode-bar" class="results-card view-mode-bar" style="display:none;">
     <span class="view-mode-label">Synthesis Representation <span id="focal-status-chip" class="focal-readout" style="margin-left:8px;"></span></span>
     <div class="view-switch-group" role="group" aria-label="Particle or Wave view">
