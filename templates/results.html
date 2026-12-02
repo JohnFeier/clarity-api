@@ -105,59 +105,59 @@
 
   <div id="particle-tiers-container">
     <div class="results-card">
-    <h2 class="stage-heading">Clarity • Tier 1 — Pairwise Intersections</h2>
-    <div class="tier-content" id="tier1"></div>
-  </div>
-  <div class="results-card">
-    <h2 class="stage-heading">Clarity • Tier 2 — Converging Tension</h2>
-    <div class="tier-content" id="tier2"></div>
-  </div>
-  <div class="results-card">
-    <h2 class="stage-heading">
-      Clarity • Tier 3 — Core Synthesis
-      <span id="active-mode-lens-badge" class="lens-pill-badge" style="display:none;"></span>
-    </h2>
-    <div class="tier-content tier-three-highlight" id="tier3"></div>
-    <div id="bilingual-note-box" class="bilingual-note-box">
-      <span class="bilingual-note-label">Tiếng Việt Nuance Note</span>
-      <div id="bilingual-note-text"></div>
+      <h2 class="stage-heading">Clarity • Tier 1 — Pairwise Intersections</h2>
+      <div class="tier-content" id="tier1"></div>
     </div>
-    <div class="action-row">
-      <button type="button" id="copy-btn" class="secondary-button">Copy All Tiers</button>
-      <button type="button" id="bsky-draft-btn" class="secondary-button">Draft Bluesky Reply (&lt;300 chars)</button>
-      <button type="button" id="bsky-thread-btn" class="secondary-button">Draft Bluesky Thread (3 Posts)</button>
+    <div class="results-card">
+      <h2 class="stage-heading">Clarity • Tier 2 — Converging Tension</h2>
+      <div class="tier-content" id="tier2"></div>
     </div>
+    <div class="results-card">
+      <h2 class="stage-heading">
+        Clarity • Tier 3 — Core Synthesis
+        <span id="active-mode-lens-badge" class="lens-pill-badge" style="display:none;"></span>
+      </h2>
+      <div class="tier-content tier-three-highlight" id="tier3"></div>
+      <div id="bilingual-note-box" class="bilingual-note-box">
+        <span class="bilingual-note-label">Tiếng Việt Nuance Note</span>
+        <div id="bilingual-note-text"></div>
+      </div>
+      <div class="action-row">
+        <button type="button" id="copy-btn" class="secondary-button">Copy All Tiers</button>
+        <button type="button" id="bsky-draft-btn" class="secondary-button">Draft Bluesky Reply (&lt;300 chars)</button>
+        <button type="button" id="bsky-thread-btn" class="secondary-button">Draft Bluesky Thread (3 Posts)</button>
+      </div>
 
-    <div id="bluesky-box" class="bluesky-box">
-      <textarea id="bluesky-textarea" class="bluesky-textarea" maxlength="320" placeholder="Generating link-free Bluesky reply..."></textarea>
-      <div class="bluesky-meta">
-        <span id="bsky-char-count" class="char-count-ok">0 / 300 chars</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="bsky-copy-btn" class="secondary-button">Copy Reply</button>
-          <a id="bsky-intent-link" href="#" target="_blank" rel="noopener" class="secondary-button">Open in Browser</a>
+      <div id="bluesky-box" class="bluesky-box">
+        <textarea id="bluesky-textarea" class="bluesky-textarea" maxlength="320" placeholder="Generating link-free Bluesky reply..."></textarea>
+        <div class="bluesky-meta">
+          <span id="bsky-char-count" class="char-count-ok">0 / 300 chars</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="bsky-copy-btn" class="secondary-button">Copy Reply</button>
+            <a id="bsky-intent-link" href="#" target="_blank" rel="noopener" class="secondary-button">Open in Browser</a>
+          </div>
         </div>
+        <div class="publish-bar">
+          <label class="attach-label" id="single-attach-wrap" style="display:none;">
+            <input type="checkbox" id="single-attach-card" checked /> Attach 4:5 Radiance Card
+          </label>
+          <button type="button" id="bsky-publish-btn" class="primary-accent-button">Publish Directly to Bluesky</button>
+        </div>
+        <div id="single-publish-status" class="publish-status"></div>
       </div>
-      <div class="publish-bar">
-        <label class="attach-label" id="single-attach-wrap" style="display:none;">
-          <input type="checkbox" id="single-attach-card" checked /> Attach 4:5 Radiance Card
-        </label>
-        <button type="button" id="bsky-publish-btn" class="primary-accent-button">Publish Directly to Bluesky</button>
-      </div>
-      <div id="single-publish-status" class="publish-status"></div>
-    </div>
 
-    <div id="thread-box" class="bluesky-box">
-      <div id="thread-status" style="font-size:.88rem;color:#005f5f;font-style:italic;margin-bottom:8px;"></div>
-      <div id="thread-list"></div>
-      <div id="thread-publish-bar" class="publish-bar" style="display:none;">
-        <label class="attach-label" id="thread-attach-wrap" style="display:none;">
-          <input type="checkbox" id="thread-attach-card" checked /> Attach 4:5 Radiance Card to Post 1/3
-        </label>
-        <button type="button" id="thread-publish-btn" class="primary-accent-button">Publish Full 3-Post Thread to Bluesky</button>
+      <div id="thread-box" class="bluesky-box">
+        <div id="thread-status" style="font-size:.88rem;color:#005f5f;font-style:italic;margin-bottom:8px;"></div>
+        <div id="thread-list"></div>
+        <div id="thread-publish-bar" class="publish-bar" style="display:none;">
+          <label class="attach-label" id="thread-attach-wrap" style="display:none;">
+            <input type="checkbox" id="thread-attach-card" checked /> Attach 4:5 Radiance Card to Post 1/3
+          </label>
+          <button type="button" id="thread-publish-btn" class="primary-accent-button">Publish Full 3-Post Thread to Bluesky</button>
+        </div>
+        <div id="thread-publish-status" class="publish-status"></div>
       </div>
-      <div id="thread-publish-status" class="publish-status"></div>
     </div>
-  </div>
   </div><!-- /#particle-tiers-container -->
 
   <div id="wave-view-card" class="results-card wave-stream-card">
@@ -171,7 +171,7 @@
       <div id="wave-bilingual-text"></div>
     </div>
   </div>
-  
+
   <div class="results-card" style="text-align:center;">
     <h2 class="stage-heading" style="text-align:left;">
       Radiance • Poetic &amp; Visual Interpretation
@@ -239,14 +239,16 @@
         banner.style.display = 'block';
         try {
           const activeReqLens = localStorage.getItem('lens') || 'standard';
-          const activeReqBilingual = localStorage.getItem('bilingual_note') ? true : false;
+          const activeReqBilingual = Boolean(localStorage.getItem('bilingual_note'));
+          const activeFocal = localStorage.getItem('focal_star') || urlW1;
           const res = await fetch('/process', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               variables: [urlW1, urlW2, urlW3],
               lens: activeReqLens,
-              bilingual_notes: activeReqBilingual
+              bilingual_notes: activeReqBilingual,
+              focal_star: activeFocal
             })
           });
           if (!res.ok) throw new Error('Synthesis failed');
@@ -372,11 +374,7 @@
       if (localStorage.getItem("view_mode") === "wave") {
         setRepresentationMode("wave");
       }
-      
-      const lensLabels = {
-        academic: "Academic Lens",
-        anglosphere: "Anglosphere ESL Lens"
-      };
+
       const modeBadge = document.getElementById('active-mode-lens-badge');
       if (modeBadge && lensLabels[modeLens]) {
         modeBadge.textContent = lensLabels[modeLens];
@@ -638,4 +636,305 @@
 
             const ta = card.querySelector('textarea');
             ta.value = postText;
-            const link1
+            const link1 = card.querySelector('#thread-intent-1');
+            if (link1) link1.href = makeBskyComposeUrl(postText);
+
+            const cnt = card.querySelector(`#th-cnt-${num}`);
+            ta.addEventListener('input', () => {
+              const l = ta.value.length;
+              cnt.textContent = `${l} / 300 chars`;
+              cnt.className = l <= 300 ? 'char-count-ok' : 'char-count-over';
+              if (link1) link1.href = makeBskyComposeUrl(ta.value);
+            });
+            card.querySelector(`#th-cp-${num}`).addEventListener('click', async function() {
+              await navigator.clipboard.writeText(ta.value);
+              this.textContent = `Copied ${num}/3!`;
+              setTimeout(() => this.textContent = `Copy Post ${num}/3`, 2000);
+            });
+          });
+
+          if (posts.length) {
+            document.getElementById('thread-publish-bar').style.display = 'flex';
+          }
+          threadBtn.textContent = 'Regenerate Thread (3 Posts)';
+        } catch {
+          statusEl.textContent = 'Unable to build 3-post thread right now. Please try again.';
+          threadBtn.textContent = 'Draft Bluesky Thread (3 Posts)';
+        } finally {
+          threadBtn.disabled = false;
+        }
+      });
+
+      document.getElementById('thread-publish-btn').addEventListener('click', function() {
+        const textareas = Array.from(document.querySelectorAll('#thread-list .thread-ta'));
+        const posts = textareas.map(t => t.value.trim()).filter(Boolean);
+        if (!posts.length) return;
+        const attach = Boolean(latestImageState && document.getElementById('thread-attach-card').checked);
+        publishToBluesky({
+          posts,
+          attachCard: attach,
+          btnEl: this,
+          statusEl: document.getElementById('thread-publish-status')
+        });
+      });
+
+      radBtn.addEventListener('click', async () => {
+        const activeLens = selectedLens;
+        const activeOp = selectedOp;
+        const loader = document.getElementById('image-loading');
+        const box = document.getElementById('image-container');
+        radBtn.disabled = true;
+        radBtn.textContent = `Painting via ${activeLens}...`;
+        loader.style.display = 'block';
+        box.innerHTML = '';
+
+        try {
+          const res = await fetch('/generate-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: tier3, radiance_lens: activeLens, primary_operator: activeOp })
+          });
+          if (!res.ok) throw new Error('Failed');
+          const data = await res.json();
+          const url = data.image_url;
+
+          latestImageState = { url, op: activeOp, lens: activeLens };
+          document.getElementById('single-attach-wrap').style.display = 'flex';
+          document.getElementById('thread-attach-wrap').style.display = 'flex';
+
+          // Archive artwork permanently to Google Drive & Master Ledger in the background
+          const qParams = new URLSearchParams(window.location.search);
+          const triadW1 = qParams.get('w1') || localStorage.getItem('w1') || '';
+          const triadW2 = qParams.get('w2') || localStorage.getItem('w2') || '';
+          const triadW3 = qParams.get('w3') || localStorage.getItem('w3') || '';
+
+          if (triadW1 && triadW2 && triadW3 && url) {
+            fetch('/api/ledger/save-radiance', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                w1: triadW1,
+                w2: triadW2,
+                w3: triadW3,
+                image_url: url,
+                radiance_prompt: tier3,
+                radiance_lens: activeLens
+              })
+            }).catch(err => console.warn('Radiance gallery archive note:', err));
+          }
+
+          box.innerHTML = `
+            <img src="${url}" alt="Radiance (${activeLens})" style="max-width:100%;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,.3);" />
+            <div class="image-actions">
+              <button type="button" id="dl-card-btn" class="primary-accent-button">Download Bluesky Card (4:5)</button>
+              <a href="${url}" download="context-finder-radiance.png" target="_blank" rel="noopener" class="secondary-button">Open / Save Raw Image</a>
+              <button type="button" id="cp-alt-btn" class="secondary-button">Copy Alt Text</button>
+            </div>`;
+
+          document.getElementById('dl-card-btn').addEventListener('click', async function() {
+            this.disabled = true; this.textContent = 'Building Card...';
+            try {
+              const dataUrl = await renderSocialCardDataUrl(url, tier3, activeOp, activeLens);
+              const a = document.createElement('a');
+              a.download = `context-finder-${activeLens.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`;
+              a.href = dataUrl;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              this.textContent = 'Card Downloaded!';
+            } catch {
+              this.textContent = 'Export Failed';
+            }
+            setTimeout(() => { this.disabled = false; this.textContent = 'Download Bluesky Card (4:5)'; }, 2200);
+          });
+
+          document.getElementById('cp-alt-btn').addEventListener('click', async function() {
+            await navigator.clipboard.writeText(`Radiance visual interpretation (${activeOp} • ${activeLens}): ${tier3}`);
+            this.textContent = 'Alt Text Copied!';
+            setTimeout(() => this.textContent = 'Copy Alt Text', 2000);
+          });
+        } catch {
+          box.textContent = 'Unable to visualize at this moment. Please try again.';
+        } finally {
+          radBtn.disabled = false;
+          radBtn.textContent = 'Generate Radiance';
+          loader.style.display = 'none';
+        }
+      });
+    });
+  </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import {
+    getAuth,
+    onAuthStateChanged,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDCFQxw37naYKIgkiVO-TsqaRmLWcxSH2w",
+    authDomain: "clarity-28d13.firebaseapp.com",
+    projectId: "clarity-28d13",
+    storageBucket: "clarity-28d13.firebasestorage.app",
+    messagingSenderId: "706085666737",
+    appId: "1:706085666737:web:31002d812213ee24e68790",
+    measurementId: "G-BM69Z1LFQR"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const googleProvider = new GoogleAuthProvider();
+
+  const authBtn = document.getElementById("cfAuthBtn");
+  const emailToggleBtn = document.getElementById("cfEmailAuthToggle");
+  const emailModal = document.getElementById("cfEmailModal");
+  const emailInput = document.getElementById("cfEmailInput");
+  const passwordInput = document.getElementById("cfPasswordInput");
+  const emailSignInBtn = document.getElementById("cfEmailSignInBtn");
+  const emailSignUpBtn = document.getElementById("cfEmailSignUpBtn");
+  const emailCloseBtn = document.getElementById("cfEmailCloseBtn");
+  const saveBtn = document.getElementById("saveFavoriteBtn");
+  const statusEl = document.getElementById("favoriteStatus");
+
+  onAuthStateChanged(auth, (user) => {
+    if (authBtn) {
+      authBtn.textContent = user
+        ? `Signed in: ${user.displayName || user.email || "Member"} (Sign Out)`
+        : "Sign In with Google";
+    }
+    if (emailToggleBtn) {
+      emailToggleBtn.style.display = user ? "none" : "";
+    }
+    if (user && emailModal) {
+      emailModal.style.display = "none";
+    }
+  });
+
+  authBtn?.addEventListener("click", async () => {
+    try {
+      if (auth.currentUser) {
+        await signOut(auth);
+        if (statusEl) statusEl.textContent = "Signed out.";
+      } else {
+        await signInWithPopup(auth, googleProvider);
+        if (statusEl) statusEl.textContent = "Signed in with Google.";
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Sign-in error: ${err.message}`;
+    }
+  });
+
+  emailToggleBtn?.addEventListener("click", () => {
+    if (emailModal) {
+      emailModal.style.display = emailModal.style.display === "none" ? "block" : "none";
+    }
+  });
+
+  emailCloseBtn?.addEventListener("click", () => {
+    if (emailModal) emailModal.style.display = "none";
+  });
+
+  emailSignInBtn?.addEventListener("click", async () => {
+    try {
+      await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      if (statusEl) statusEl.textContent = "Signed in.";
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Email sign-in error: ${err.message}`;
+    }
+  });
+
+  emailSignUpBtn?.addEventListener("click", async () => {
+    try {
+      await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      if (statusEl) statusEl.textContent = "Account created and signed in.";
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Sign-up error: ${err.message}`;
+    }
+  });
+
+  saveBtn?.addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user) {
+      if (statusEl) statusEl.textContent = "Sign in first to save to My Collection.";
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const word1 = (params.get("w1") || localStorage.getItem("word_1") || "").trim();
+    const word2 = (params.get("w2") || localStorage.getItem("word_2") || "").trim();
+    const word3 = (params.get("w3") || localStorage.getItem("word_3") || "").trim();
+
+    const tier1 = (
+      document.getElementById("tier1")?.textContent ||
+      document.getElementById("summary1")?.textContent ||
+      localStorage.getItem("summary_1") ||
+      ""
+    ).trim();
+    const tier2 = (
+      document.getElementById("tier2")?.textContent ||
+      document.getElementById("summary2")?.textContent ||
+      localStorage.getItem("summary_2") ||
+      ""
+    ).trim();
+    const tier3 = (
+      document.getElementById("tier3")?.textContent ||
+      document.getElementById("summary3")?.textContent ||
+      localStorage.getItem("summary_3") ||
+      ""
+    ).trim();
+
+    const radianceUrl = (
+      window.__lastSavedRadianceUrl ||
+      localStorage.getItem("radiance_drive_url") ||
+      document.querySelector("#radianceImage, .radiance-art-img")?.getAttribute("src") ||
+      ""
+    ).trim();
+    const radianceLens = (
+      localStorage.getItem("radiance_lens") ||
+      document.getElementById("radianceLensLabel")?.textContent ||
+      ""
+    ).trim();
+
+    if (!(word1 && word2 && word3)) {
+      if (statusEl) statusEl.textContent = "Missing triad words to save.";
+      return;
+    }
+
+    try {
+      if (statusEl) statusEl.textContent = "Saving to My Collection...";
+      const token = await user.getIdToken();
+      const res = await fetch("/api/favorites/save", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          word_1: word1,
+          word_2: word2,
+          word_3: word3,
+          tier_1: tier1,
+          tier_2: tier2,
+          tier_3: tier3,
+          operator: (localStorage.getItem("primary_operator") || "").trim(),
+          radiance_url: radianceUrl,
+          radiance_lens: radianceLens
+        })
+      });
+      const data = await res.json();
+      if (statusEl) {
+        statusEl.textContent = res.ok
+          ? "Saved to My Collection."
+          : (data.message || "Could not save favorite.");
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Save error: ${err.message}`;
+    }
+  });
+</script>
+</body>
+</html>
