@@ -257,6 +257,7 @@ def process():
             "summary_1": t1_combined,
             "summary_2": t2_combined,
             "summary_3": proto_idea,
+            "focal_star": funnel_results.get("focal_star", focal_star),
             "radiance": radiance_output,
             "radiance_lens": selected_signature["name"],
             "funnel_mode": funnel_results.get("funnel_mode", "triangulation"),
