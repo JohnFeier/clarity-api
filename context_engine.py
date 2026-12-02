@@ -171,7 +171,62 @@ def _anglosphere_focus_note(lens):
         " Focus on Western/Anglosphere cultural subtext, common Vietnamese learner traps, "
         "and how native speakers read this in campus vs. workplace context."
     )
+```
+def _format_coordinate_brief(profiles=None, roles=None, **kwargs):
+    """Format coordinate profile dicts and funnel roles into a clean synthesis brief."""
+    lines = []
 
+    if isinstance(profiles, (list, tuple)):
+        for idx, item in enumerate(profiles, start=1):
+            if isinstance(item, dict):
+                noun = (
+                    item.get("noun")
+                    or item.get("word")
+                    or item.get("term")
+                    or item.get("label")
+                    or item.get("name")
+                    or f"Concept {idx}"
+                )
+                domain = item.get("domain") or item.get("category") or item.get("axis") or ""
+                role = item.get("role") or item.get("function") or ""
+                extra = (
+                    item.get("summary")
+                    or item.get("context")
+                    or item.get("description")
+                    or item.get("note")
+                    or ""
+                )
+
+                header = f"- {noun}"
+                meta = [str(m).strip() for m in (domain, role) if m]
+                if meta:
+                    header += f" ({' | '.join(meta)})"
+                if extra:
+                    header += f": {str(extra).strip()}"
+                lines.append(header)
+            elif item:
+                lines.append(f"- {str(item).strip()}")
+    elif profiles:
+        lines.append(f"- {str(profiles).strip()}")
+
+    if roles:
+        if isinstance(roles, dict):
+            role_bits = [f"{k}: {v}" for k, v in roles.items() if v]
+            if role_bits:
+                lines.append("Roles -> " + "; ".join(role_bits))
+        elif isinstance(roles, (list, tuple)):
+            role_bits = [str(r).strip() for r in roles if str(r).strip()]
+            if role_bits:
+                lines.append("Roles -> " + " | ".join(role_bits))
+        else:
+            lines.append(f"Roles -> {str(roles).strip()}")
+
+    for key in ("focal_star", "lens", "bilingual_note"):
+        val = kwargs.get(key)
+        if val:
+            lines.append(f"{key}: {str(val).strip()}")
+
+    return "\n".join(lines) if lines else "No coordinate profile details provided."
 
 def _run_triangulation_funnel(profiles, roles, lens="standard"):
     """3-Noun Mode: Horizontal intersection across 3 domains, followed by emergent vertical operator tagging."""
