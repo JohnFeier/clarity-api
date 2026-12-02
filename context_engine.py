@@ -171,7 +171,7 @@ def _anglosphere_focus_note(lens):
         " Focus on Western/Anglosphere cultural subtext, common Vietnamese learner traps, "
         "and how native speakers read this in campus vs. workplace context."
     )
-```
+
 def _format_coordinate_brief(profiles=None, roles=None, **kwargs):
     """Format coordinate profile dicts and funnel roles into a clean synthesis brief."""
     lines = []
