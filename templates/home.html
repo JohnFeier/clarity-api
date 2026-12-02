@@ -540,3 +540,644 @@
                 <button type="button" class="lens-pill-btn" data-lens="anglosphere">Anglosphere ESL</button>
             </div>
             <div class="bilingual-row
+                <div class="bilingual-row">
+                <input type="checkbox" id="bilingual-notes-toggle" />
+                <label for="bilingual-notes-toggle">Include Tiếng Việt nuance note</label>
+            </div>
+        </div>
+
+        <div class="primary-action-row">
+            <button id="activation-button" type="button">Find Clarity</button>
+            <button id="clear-button" type="button" class="clear-triad-btn" title="Clear all three nouns (Esc)">Clear</button>
+        </div>
+
+        <p class="shortcut-hint">Press <strong>Enter</strong> to step through nouns &amp; submit • <strong>Esc</strong> to clear</p>
+
+        <p id="loadingMessage" aria-live="polite" style="display: none; margin-top: 1rem; font-style: italic; text-align: center;">
+            Finding your Clarity...
+        </p>
+
+        <!-- PASTE-TEXT EXTRACTOR & PHASE 1 (#4) REVERSE CONTEXT FINDER -->
+        <section class="radar-section">
+            <h2 class="radar-heading">
+                <span id="extractor-heading-title">Extract Triad from Text or Post</span>
+                <div class="mode-switch-tabs" role="tablist" aria-label="Text Tool Mode">
+                    <button type="button" id="tab-extract-mode" class="mode-tab-btn active">Extract</button>
+                    <button type="button" id="tab-reverse-mode" class="mode-tab-btn">Reverse Challenge</button>
+                </div>
+            </h2>
+            <textarea id="extract-source-text" class="extract-textarea" placeholder="Paste any Bluesky post, campus email, headline, or paragraph here..."></textarea>
+
+            <!-- Standard Extract Mode Actions -->
+            <div id="extract-mode-controls" class="extract-actions">
+                <span id="extract-status" style="font-size: 0.82rem; color: #005f5f; font-style: italic;"></span>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" id="extract-fill-btn" class="mini-outline-btn">Fill Nouns Only</button>
+                    <button type="button" id="extract-run-btn" class="mini-btn">Extract &amp; Synthesize →</button>
+                </div>
+            </div>
+
+            <!-- Reverse Context Finder (#4) Challenge Panel -->
+            <div id="reverse-mode-panel" class="reverse-panel">
+                <p class="reverse-prompt-label">Guess the 3 hidden concepts driving the subtext of this passage, then reveal:</p>
+                <div class="reverse-guess-grid">
+                    <input type="text" id="rev-guess-1" class="reverse-guess-input" placeholder="Guess 1" autocomplete="off" />
+                    <input type="text" id="rev-guess-2" class="reverse-guess-input" placeholder="Guess 2" autocomplete="off" />
+                    <input type="text" id="rev-guess-3" class="reverse-guess-input" placeholder="Guess 3" autocomplete="off" />
+                </div>
+                <div class="extract-actions">
+                    <span id="reverse-status" style="font-size: 0.82rem; color: #005f5f; font-style: italic;"></span>
+                    <button type="button" id="reverse-reveal-btn" class="mini-btn">Reveal &amp; Compare</button>
+                </div>
+                <div id="reverse-compare-card" class="reverse-compare-card" aria-live="polite">
+                    <div class="reverse-row"><strong>Your Triad:</strong> <span id="rev-user-pills"></span></div>
+                    <div class="reverse-row"><strong>Engine Triad:</strong> <span id="rev-engine-pills"></span></div>
+                    <div id="rev-overlap-note" style="font-size: 0.8rem; color: #2c4a4a; margin-top: 4px;"></div>
+                    <div class="reverse-actions">
+                        <button type="button" id="rev-use-mine-btn" class="mini-outline-btn">Synthesize My Guess</button>
+                        <button type="button" id="rev-use-engine-btn" class="mini-btn">Synthesize Engine Triad →</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LIVE FREE RSS NEWS RADAR -->
+        <section class="radar-section">
+            <h2 class="radar-heading">
+                <span>Live News Radar (NPR • BBC • Science)</span>
+                <button type="button" id="refresh-news-btn" class="mini-outline-btn">Refresh Feed</button>
+            </h2>
+            <div id="news-status" style="font-size: 0.84rem; color: #005f5f; font-style: italic;">Loading live headlines...</div>
+            <div id="news-list" class="news-list"></div>
+        </section>
+
+        <section id="suggested-nouns" style="text-align: center;">
+            <h2>Suggested Nouns of the Day</h2>
+            <p id="suggested-title"><em>Loading daily suggestions...</em></p>
+            <ul id="suggested-noun-list"></ul>
+            <button class="back-button" onclick="useSuggestedNouns()" type="button" style="padding: 0.5rem 1rem; font-size: 0.9rem;">
+                Try These
+            </button>
+            <div>
+                <a href="/ledger" class="ledger-nav-link">Explore Master Ledger &amp; Domain Constellation →</a>
+            </div>
+        </section>
+    </main>
+
+    <script>
+      const suggestedSets = [
+        { title: "Mind & Meaning", nouns: ["Memory", "Silence", "Horizon"] },
+        { title: "Systems & Change", nouns: ["Order", "Entropy", "Pattern"] },
+        { title: "Human Experience", nouns: ["Solitude", "Belonging", "Purpose"] },
+        { title: "Time & Cycles", nouns: ["Momentum", "Stillness", "Renewal"] },
+        { title: "Creation & Form", nouns: ["Structure", "Intuition", "Synthesis"] },
+        { title: "Society & Perspective", nouns: ["Tradition", "Disruption", "Consensus"] },
+        { title: "Nature & Perception", nouns: ["Shadow", "Clarity", "Resonance"] }
+      ];
+
+      const WORD_POOLS = {
+        standard: [
+          "Threshold", "Alchemy", "Inertia", "Resonance", "Horizon", "Solitude",
+          "Momentum", "Catalyst", "Gravity", "Ritual", "Archive", "Friction",
+          "Labyrinth", "Compass", "Mirage", "Harbor", "Echo", "Tide"
+        ],
+        academic: [
+          "Epistemology", "Entropy", "Hegemony", "Symbiosis", "Paradigm", "Agency",
+          "Dialectic", "Sovereignty", "Incentive", "Legitimacy", "Scarcity",
+          "Assimilation", "Feedback Loop", "Bureaucracy", "Normativity", "Arbitrage"
+        ],
+        anglosphere: [
+          "Syllabus", "Office Hours", "Small Talk", "Curfew", "Mentorship",
+          "Feedback", "Internship", "Deadline", "Networking", "Tuition",
+          "Plagiarism", "Hospitality", "Tip", "Dormitory", "Scholarship", "Subtext"
+        ]
+      };
+
+      const DIAGONAL_BRIDGES = {
+        standard: [
+          "Friction", "Threshold", "Alchemy", "Gravity", "Ritual",
+          "Paradox", "Echo", "Catalyst", "Mirage", "Inertia"
+        ],
+        academic: [
+          "Incentive", "Legitimacy", "Entropy", "Asymmetry", "Dialectic",
+          "Agency", "Constraint", "Arbitrage", "Normativity", "Feedback Loop"
+        ],
+        anglosphere: [
+          "Subtext", "Small Talk", "Office Hours", "Mentorship", "Boundary",
+          "Politeness", "Deadline", "Networking", "Tone", "Expectation"
+        ]
+      };
+
+      const GENERIC_WORDS = new Set([
+        "thing", "things", "stuff", "book", "books", "school", "study",
+        "good", "bad", "nice", "people", "person", "life", "world",
+        "time", "way", "day", "work", "man", "woman", "food", "water"
+      ]);
+
+      let currentSuggestedSet = null;
+      let selectedLens = "standard";
+      let currentDiagonalHint = "";
+      let reverseModeActive = false;
+      let lastEngineTriad = [];
+
+      function displaySuggestedSet() {
+        const dayIndex = new Date().getDate() % suggestedSets.length;
+        currentSuggestedSet = suggestedSets[dayIndex];
+        const titleEl = document.getElementById("suggested-title");
+        const listEl = document.getElementById("suggested-noun-list");
+        if (titleEl && listEl && currentSuggestedSet) {
+          titleEl.textContent = currentSuggestedSet.title;
+          listEl.innerHTML = currentSuggestedSet.nouns
+            .map(noun => `<li>${noun}</li>`)
+            .join("");
+        }
+      }
+
+      function pickDiagonalHint(forceNew = false) {
+        const w1 = document.getElementById("noun1").value.trim().toLowerCase();
+        const w2 = document.getElementById("noun2").value.trim().toLowerCase();
+        const pool = DIAGONAL_BRIDGES[selectedLens] || DIAGONAL_BRIDGES.standard;
+        const candidates = pool.filter(w => {
+          const lw = w.toLowerCase();
+          if (lw === w1 || lw === w2) return false;
+          if (forceNew && lw === currentDiagonalHint.toLowerCase()) return false;
+          return true;
+        });
+        const list = candidates.length ? candidates : pool;
+        currentDiagonalHint = list[Math.floor(Math.random() * list.length)];
+        document.getElementById("diagonal-hint-word").textContent = currentDiagonalHint;
+      }
+
+      function updateDiagonalHint() {
+        const w1 = document.getElementById("noun1").value.trim();
+        const w2 = document.getElementById("noun2").value.trim();
+        const w3 = document.getElementById("noun3").value.trim();
+        const hintBar = document.getElementById("diagonal-hint-bar");
+
+        if (w1 && w2 && !w3) {
+          if (!currentDiagonalHint ||
+              currentDiagonalHint.toLowerCase() === w1.toLowerCase() ||
+              currentDiagonalHint.toLowerCase() === w2.toLowerCase()) {
+            pickDiagonalHint(false);
+          }
+          hintBar.style.display = "flex";
+        } else {
+          hintBar.style.display = "none";
+        }
+      }
+
+      function updateSignalMeter() {
+        const vals = [
+          document.getElementById("noun1").value.trim(),
+          document.getElementById("noun2").value.trim(),
+          document.getElementById("noun3").value.trim()
+        ];
+        const filled = vals.filter(Boolean);
+        const fillEl = document.getElementById("signal-fill");
+        const badgeEl = document.getElementById("signal-badge");
+        const tipEl = document.getElementById("signal-tip");
+
+        updateDiagonalHint();
+
+        if (!filled.length) {
+          fillEl.style.width = "0%";
+          badgeEl.textContent = "Awaiting Triad";
+          tipEl.textContent = "Enter three distinct concepts—sharper nouns unlock richer synthesis.";
+          return;
+        }
+
+        const lower = filled.map(w => w.toLowerCase());
+        const uniqueCount = new Set(lower).size;
+        let score = 0;
+        let genericHits = [];
+
+        filled.forEach(w => {
+          const lw = w.toLowerCase();
+          if (GENERIC_WORDS.has(lw)) {
+            score += 8;
+            genericHits.push(w);
+          } else {
+            score += 22;
+            if (w.length >= 7 || /[^\x00-\x7F]/.test(w)) score += 6;
+            if (w.includes(" ") || w.includes("-")) score += 6;
+          }
+        });
+
+        if (uniqueCount < filled.length) {
+          score = Math.max(12, score - 30);
+        }
+        score = Math.min(100, score);
+        fillEl.style.width = `${score}%`;
+
+        if (uniqueCount < filled.length) {
+          badgeEl.textContent = "Duplicate Word";
+          tipEl.textContent = "Two boxes share the same word—click ↻ to swap in a contrasting concept.";
+        } else if (filled.length < 3) {
+          badgeEl.textContent = `${filled.length} of 3 Entered`;
+          tipEl.textContent = "Add the remaining concept(s)—or try the diagonal hint above.";
+        } else if (genericHits.length > 0) {
+          badgeEl.textContent = "Broad / Textbook";
+          tipEl.textContent = `“${genericHits[0]}” is broad—try a sharper noun or click ↻ for a richer angle.`;
+        } else if (score >= 82) {
+          badgeEl.textContent = "High Signal";
+          tipEl.textContent = "Sharp, distinct triad—ready for deep structural or Anglosphere synthesis.";
+        } else {
+          badgeEl.textContent = "Balanced Signal";
+          tipEl.textContent = "Solid conceptual spread—hit Find Clarity or refine with ↻.";
+        }
+      }
+
+      function useSuggestedNouns() {
+        if (!currentSuggestedSet) return;
+        document.getElementById("noun1").value = currentSuggestedSet.nouns[0] || "";
+        document.getElementById("noun2").value = currentSuggestedSet.nouns[1] || "";
+        document.getElementById("noun3").value = currentSuggestedSet.nouns[2] || "";
+        updateSignalMeter();
+        document.getElementById("noun3").focus();
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const n1 = document.getElementById("noun1");
+        const n2 = document.getElementById("noun2");
+        const n3 = document.getElementById("noun3");
+        const inputs = [n1, n2, n3];
+        const lensButtons = document.querySelectorAll(".lens-pill-btn");
+        const bilingualCheckbox = document.getElementById("bilingual-notes-toggle");
+        const activationBtn = document.getElementById("activation-button");
+        const clearBtn = document.getElementById("clear-button");
+        const loading = document.getElementById("loadingMessage");
+
+        document.getElementById("diagonal-roll-btn").addEventListener("click", () => {
+          pickDiagonalHint(true);
+        });
+        document.getElementById("diagonal-use-btn").addEventListener("click", () => {
+          if (!currentDiagonalHint) return;
+          n3.value = currentDiagonalHint;
+          updateSignalMeter();
+          n3.focus();
+        });
+
+        document.querySelectorAll(".word-refresh-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const targetInput = document.getElementById(btn.dataset.target);
+            if (!targetInput) return;
+            const pool = WORD_POOLS[selectedLens] || WORD_POOLS.standard;
+            const currentVals = new Set(inputs.map(i => i.value.trim().toLowerCase()));
+            const candidates = pool.filter(w => !currentVals.has(w.toLowerCase()));
+            const pickList = candidates.length ? candidates : pool;
+            const chosen = pickList[Math.floor(Math.random() * pickList.length)];
+            targetInput.value = chosen;
+            updateSignalMeter();
+            targetInput.focus();
+          });
+        });
+
+        lensButtons.forEach(btn => {
+          btn.addEventListener("click", () => {
+            lensButtons.forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedLens = btn.dataset.lens || "standard";
+            if (selectedLens === "anglosphere") {
+              bilingualCheckbox.checked = true;
+            }
+            if (n1.value.trim() && n2.value.trim() && !n3.value.trim()) {
+              pickDiagonalHint(true);
+            }
+          });
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("w1")) n1.value = params.get("w1");
+        if (params.get("w2")) n2.value = params.get("w2");
+        if (params.get("w3")) n3.value = params.get("w3");
+
+        function resetTriad() {
+          if (activationBtn.disabled) return;
+          inputs.forEach(inp => { inp.value = ""; });
+          if (window.location.search) {
+            window.history.replaceState(null, "", "/home");
+          }
+          updateSignalMeter();
+          n1.focus();
+        }
+
+        clearBtn.addEventListener("click", resetTriad);
+
+        inputs.forEach((inp, idx) => {
+          inp.addEventListener("input", updateSignalMeter);
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              resetTriad();
+              return;
+            }
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (e.ctrlKey || e.metaKey || idx === inputs.length - 1) {
+                activationBtn.click();
+              } else {
+                inputs[idx + 1].focus();
+              }
+            }
+          });
+        });
+
+        activationBtn.addEventListener("click", async () => {
+          const noun1 = n1.value.trim();
+          const noun2 = n2.value.trim();
+          const noun3 = n3.value.trim();
+
+          const variables = [noun1, noun2, noun3].filter(Boolean);
+          if (variables.length < 3) {
+            alert('Clarity requires three nouns to run the logic funnel.');
+            const firstEmpty = inputs.find(inp => !inp.value.trim());
+            if (firstEmpty) firstEmpty.focus();
+            return;
+          }
+
+          activationBtn.disabled = true;
+          clearBtn.disabled = true;
+          loading.style.display = "block";
+
+          try {
+            const response = await fetch('/process', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                variables,
+                lens: selectedLens,
+                bilingual_notes: Boolean(bilingualCheckbox && bilingualCheckbox.checked)
+              })
+            });
+
+            if (!response.ok) throw new Error('Server response was not ok');
+
+            const data = await response.json();
+
+            if (!data || !data.summary_3) {
+              throw new Error(data.error || "Empty synthesis returned from server.");
+            }
+
+            const payload = {
+              w1: noun1,
+              w2: noun2,
+              w3: noun3,
+              summary_1: data.summary_1 || "",
+              summary_2: data.summary_2 || "",
+              summary_3: data.summary_3 || "",
+              radiance: data.radiance || "",
+              radiance_lens: data.radiance_lens || "Mirror of Becoming",
+              primary_operator: (data.operators && data.operators.primary) || "FORGE",
+              lens: data.lens || selectedLens,
+              bilingual_note: data.bilingual_note || ""
+            };
+
+            localStorage.clear();
+            sessionStorage.clear();
+
+            Object.entries(payload).forEach(([k, v]) => {
+              localStorage.setItem(k, v);
+              sessionStorage.setItem(k, v);
+            });
+
+            const shareQuery = new URLSearchParams({ w1: noun1, w2: noun2, w3: noun3 }).toString();
+            window.location.href = `/results?${shareQuery}`;
+          } catch (error) {
+            console.error("Fetch error:", error);
+            alert(`Error: ${error.message}. Please try again.`);
+          } finally {
+            activationBtn.disabled = false;
+            clearBtn.disabled = false;
+            loading.style.display = "none";
+          }
+        });
+
+        const extractBox = document.getElementById("extract-source-text");
+        const extractStatus = document.getElementById("extract-status");
+        const fillBtn = document.getElementById("extract-fill-btn");
+        const runBtn = document.getElementById("extract-run-btn");
+
+        const tabExtractBtn = document.getElementById("tab-extract-mode");
+        const tabReverseBtn = document.getElementById("tab-reverse-mode");
+        const extractControlsEl = document.getElementById("extract-mode-controls");
+        const reversePanelEl = document.getElementById("reverse-mode-panel");
+        const extractorHeadingTitle = document.getElementById("extractor-heading-title");
+
+        const revGuess1 = document.getElementById("rev-guess-1");
+        const revGuess2 = document.getElementById("rev-guess-2");
+        const revGuess3 = document.getElementById("rev-guess-3");
+        const revStatusEl = document.getElementById("reverse-status");
+        const revRevealBtn = document.getElementById("reverse-reveal-btn");
+        const revCompareCard = document.getElementById("reverse-compare-card");
+
+        function escapeHtml(str) {
+          return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function setExtractorMode(isReverse) {
+          reverseModeActive = isReverse;
+          tabExtractBtn.classList.toggle("active", !isReverse);
+          tabReverseBtn.classList.toggle("active", isReverse);
+          extractControlsEl.style.display = isReverse ? "none" : "flex";
+          reversePanelEl.style.display = isReverse ? "block" : "none";
+          extractorHeadingTitle.textContent = isReverse
+            ? "Reverse Context Finder (Guess the Triad)"
+            : "Extract Triad from Text or Post";
+        }
+
+        tabExtractBtn.addEventListener("click", () => setExtractorMode(false));
+        tabReverseBtn.addEventListener("click", () => setExtractorMode(true));
+
+        revRevealBtn.addEventListener("click", async () => {
+          const passage = (extractBox.value || "").trim();
+          const guesses = [
+            revGuess1.value.trim(),
+            revGuess2.value.trim(),
+            revGuess3.value.trim()
+          ].filter(Boolean);
+
+          if (!passage) {
+            revStatusEl.textContent = "Paste a passage, dialogue, or headline above first.";
+            extractBox.focus();
+            return;
+          }
+          if (guesses.length < 3) {
+            revStatusEl.textContent = "Enter all 3 guessed concepts before revealing.";
+            return;
+          }
+
+          revRevealBtn.disabled = true;
+          revStatusEl.textContent = "Comparing your triad against the passage's core concepts...";
+
+          try {
+            const resp = await fetch("/extract-triad", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: passage })
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.error || "Comparison failed");
+
+            lastEngineTriad = data.nouns || [];
+            const engineLower = new Set(lastEngineTriad.map(x => x.toLowerCase()));
+            const userLower = new Set(guesses.map(x => x.toLowerCase()));
+
+            let directMatches = 0;
+            document.getElementById("rev-user-pills").innerHTML = guesses.map(g => {
+              const isMatch = engineLower.has(g.toLowerCase());
+              if (isMatch) directMatches += 1;
+              return `<span class="reverse-pill ${isMatch ? "match" : ""}">${escapeHtml(g)}</span>`;
+            }).join("");
+
+            document.getElementById("rev-engine-pills").innerHTML = lastEngineTriad.map(e => {
+              const isMatch = userLower.has(e.toLowerCase());
+              return `<span class="reverse-pill ${isMatch ? "match" : ""}">${escapeHtml(e)}</span>`;
+            }).join("");
+
+            const noteEl = document.getElementById("rev-overlap-note");
+            if (directMatches === 3) {
+              noteEl.textContent = "Exact triad match! You isolated the exact three structural anchors.";
+            } else if (directMatches > 0) {
+              noteEl.textContent = `${directMatches} direct concept match${directMatches > 1 ? "es" : ""}—compare how your framing shifts the synthesis angle.`;
+            } else {
+              noteEl.textContent = "Different conceptual angle—run both triads to see how framing changes meaning.";
+            }
+
+            revStatusEl.textContent = "";
+            revCompareCard.style.display = "block";
+          } catch (err) {
+            revStatusEl.textContent = `Error: ${err.message}`;
+          } finally {
+            revRevealBtn.disabled = false;
+          }
+        });
+
+        document.getElementById("rev-use-mine-btn").addEventListener("click", () => {
+          n1.value = revGuess1.value.trim();
+          n2.value = revGuess2.value.trim();
+          n3.value = revGuess3.value.trim();
+          updateSignalMeter();
+          n1.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+
+        document.getElementById("rev-use-engine-btn").addEventListener("click", () => {
+          if (lastEngineTriad.length < 3) return;
+          n1.value = lastEngineTriad[0] || "";
+          n2.value = lastEngineTriad[1] || "";
+          n3.value = lastEngineTriad[2] || "";
+          updateSignalMeter();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          activationBtn.click();
+        });
+
+        async function runTriadExtraction(text, autoSubmit) {
+          const clean = (text || "").trim();
+          if (!clean) {
+            extractStatus.textContent = "Paste a headline, post, or paragraph first.";
+            extractBox.focus();
+            return;
+          }
+
+          fillBtn.disabled = true;
+          runBtn.disabled = true;
+          extractStatus.textContent = "Isolating 3 high-tension nouns...";
+
+          try {
+            const resp = await fetch("/extract-triad", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: clean })
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.error || "Extraction failed");
+
+            const nouns = data.nouns || [];
+            n1.value = nouns[0] || "";
+            n2.value = nouns[1] || "";
+            n3.value = nouns[2] || "";
+            updateSignalMeter();
+            extractStatus.textContent = `Extracted: ${nouns.join(" • ")}`;
+
+            if (autoSubmit && nouns.length === 3) {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              activationBtn.click();
+            } else {
+              n1.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          } catch (err) {
+            extractStatus.textContent = `Error: ${err.message}`;
+          } finally {
+            fillBtn.disabled = false;
+            runBtn.disabled = false;
+          }
+        }
+
+        fillBtn.addEventListener("click", () => runTriadExtraction(extractBox.value, false));
+        runBtn.addEventListener("click", () => runTriadExtraction(extractBox.value, true));
+
+        const newsListEl = document.getElementById("news-list");
+        const newsStatusEl = document.getElementById("news-status");
+        const refreshNewsBtn = document.getElementById("refresh-news-btn");
+
+        async function loadNewsRadar() {
+          refreshNewsBtn.disabled = true;
+          newsStatusEl.textContent = "Fetching live headlines from NPR, BBC & ScienceDaily...";
+          newsListEl.innerHTML = "";
+
+          try {
+            const resp = await fetch("/api/news-feed");
+            const data = await resp.json();
+            const items = data.items || [];
+            if (!items.length) {
+              newsStatusEl.textContent = "No headlines available right now. Click Refresh Feed to retry.";
+              return;
+            }
+            newsStatusEl.textContent = "";
+
+            items.forEach(item => {
+              const card = document.createElement("div");
+              card.className = "news-card";
+              card.innerHTML = `
+                <div class="news-source">${escapeHtml(item.source)}</div>
+                <div class="news-title">${escapeHtml(item.title)}</div>
+                <div class="news-summary">${escapeHtml(item.summary)}</div>
+                <div class="news-card-footer">
+                  <button type="button" class="mini-outline-btn news-fill-btn">Fill Nouns</button>
+                  <button type="button" class="mini-btn news-synth-btn">Synthesize Triad →</button>
+                </div>`;
+              newsListEl.appendChild(card);
+
+              const combined = `${item.title}. ${item.summary}`;
+              card.querySelector(".news-fill-btn").addEventListener("click", () => {
+                extractBox.value = combined;
+                if (reverseModeActive) {
+                  revCompareCard.style.display = "none";
+                  revGuess1.focus();
+                } else {
+                  runTriadExtraction(combined, false);
+                }
+              });
+              card.querySelector(".news-synth-btn").addEventListener("click", () => {
+                extractBox.value = combined;
+                runTriadExtraction(combined, true);
+              });
+            });
+          } catch {
+            newsStatusEl.textContent = "Unable to load news radar right now.";
+          } finally {
+            refreshNewsBtn.disabled = false;
+          }
+        }
+
+        refreshNewsBtn.addEventListener("click", loadNewsRadar);
+        loadNewsRadar();
+        displaySuggestedSet();
+        updateSignalMeter();
+
+        const firstEmptyOnLoad = inputs.find(inp => !inp.value.trim()) || n3;
+        firstEmptyOnLoad.focus();
+      });
+    </script>
+</body>
+</html>
+            
