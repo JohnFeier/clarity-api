@@ -219,9 +219,17 @@ def _format_coordinate_brief(profiles=None, roles=None, **kwargs):
             if role_bits:
                 lines.append("Roles -> " + " | ".join(role_bits))
         else:
-            lines.append(f"Roles -> {str(roles).strip()}")
+           lines.append(f"Roles -> {str(roles).strip()}")
 
-   def _focal_star_note(focal_star=""):
+    for key in ("focal_star", "lens", "bilingual_note"):
+        val = kwargs.get(key)
+        if val:
+            lines.append(f"{key}: {str(val).strip()}")
+
+    return "\n".join(lines) if lines else "No coordinate profile details provided."
+
+
+def _focal_star_note(focal_star=""):
     star = str(focal_star or "").strip()
     if not star:
         return ""
