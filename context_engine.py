@@ -244,7 +244,6 @@ def _focal_star_note(focal_star=""):
         f"act upon, refract, or resolve through '{star}'."
     )
 
-
 def _run_triangulation_funnel(profiles, roles, lens="standard", focal_star=""):
     """3-Noun Mode: Horizontal intersection across 3 domains, followed by emergent vertical operator tagging."""
     a, b, c = profiles[0], profiles[1], profiles[2]
