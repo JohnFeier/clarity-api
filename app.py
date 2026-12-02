@@ -833,7 +833,45 @@ def delete_favorite(fav_id):
     return jsonify({"status": "ok", "id": fav_id})
 
 
-# <--- PASTE THE NEW STREAM CHAIN HELPERS & ROUTE HERE --->
+@app.route("/api/stream-chains", methods=["GET"])
+def api_get_stream_chains():
+    firestore_db = globals().get("db")
+    if firestore_db is None:
+        return jsonify({"chains": []}), 200
+
+    uid = _resolve_optional_firebase_uid()
+    chains_by_id = {}
+
+    try:
+        if uid:
+            user_docs = (
+                firestore_db.collection("users")
+                .document(uid)
+                .collection("stream_chains")
+                .stream()
+            )
+            for doc in user_docs:
+                item = doc.to_dict() or {}
+                cid = item.get("chain_id") or doc.id
+                item["chain_id"] = cid
+                chains_by_id[cid] = item
+
+        anon_docs = firestore_db.collection("stream_chains").stream()
+        for doc in anon_docs:
+            item = doc.to_dict() or {}
+            cid = item.get("chain_id") or doc.id
+            if cid not in chains_by_id:
+                item["chain_id"] = cid
+                chains_by_id[cid] = item
+    except Exception as exc:
+        print(f"[GET /api/stream-chains Warning]: {exc}", flush=True)
+
+    sorted_chains = sorted(
+        chains_by_id.values(),
+        key=lambda c: str(c.get("created_at") or ""),
+        reverse=True,
+    )
+    return jsonify({"chains": sorted_chains[:30], "uid": uid}), 200
 
 
 # 8. START THE SERVER
