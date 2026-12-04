@@ -490,3 +490,60 @@ def export_ledger_csv(table="interactions"):
             ])
 
     return output.getvalue()
+def suggest_triad_neighbors(target_word, triad_words=None, limit=4):
+    """
+    Finds semantic neighbors from the 31-domain Kumu map for single-node triad swapping:
+    - 'allies': concepts sharing at least one domain with target_word (preferring bridge nodes)
+    - 'counterweights': concepts from orthogonal domains not present in the active triad
+    """
+    load_taxonomy()
+    target_clean = (target_word or "").strip()
+    target_key = target_clean.lower()
+    exclude = {w.strip().lower() for w in (triad_words or []) if w and w.strip()}
+    exclude.add(target_key)
+
+    target_domains = set(_NOUN_TO_GROUPS.get(target_key, set()))
+    if not target_domains and target_clean:
+        target_domains = set(_classify_unknown_noun(target_clean))
+
+    triad_domains = set(target_domains)
+    for w in (triad_words or []):
+        w_key = (w or "").strip().lower()
+        if w_key in _NOUN_TO_GROUPS:
+            triad_domains.update(_NOUN_TO_GROUPS[w_key])
+
+    allies = []
+    counterweights = []
+
+    for noun_key, groups in sorted(_NOUN_TO_GROUPS.items()):
+        if noun_key in exclude:
+            continue
+        overlap = len(groups & target_domains)
+        if overlap > 0:
+            # Rank by domain overlap first, then bridge richness, then alphabetical stability
+            allies.append((overlap, len(groups), noun_key, sorted(groups)))
+        elif not (groups & triad_domains):
+            # Orthogonal domain outside the entire active triad
+            counterweights.append((len(groups), noun_key, sorted(groups)))
+
+    allies.sort(key=lambda x: (-x[0], -x[1], x[2]))
+    counterweights.sort(key=lambda x: (-x[0], x[1]))
+
+    # Deterministic stride sampling so counterweights span diverse domains instead of just 'A...'
+    sampled_counterweights = []
+    if counterweights:
+        step = max(1, len(counterweights) // max(1, limit))
+        sampled_counterweights = counterweights[::step][:limit]
+
+    return {
+        "target": target_clean,
+        "target_domains": sorted(target_domains),
+        "allies": [
+            {"noun": item[2].title(), "domains": item[3], "is_bridge": len(item[3]) > 1}
+            for item in allies[:limit]
+        ],
+        "counterweights": [
+            {"noun": item[1].title(), "domains": item[2], "is_bridge": len(item[2]) > 1}
+            for item in sampled_counterweights
+        ]
+    }

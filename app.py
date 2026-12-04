@@ -25,7 +25,7 @@ from radiant_clarity_engine import (
     get_signature_for_operator,
     build_radiance_image_prompt,
 )
-from taxonomy_engine import export_ledger_csv, get_ledger_data
+from taxonomy_engine import export_ledger_csv, get_ledger_data, suggest_triad_neighbors
 
 # 2. INITIALIZE APP & LOAD API KEY
 app = Flask(__name__, static_folder='static', template_folder='templates')
@@ -342,6 +342,41 @@ def re_synthesize():
     except Exception as e:
         print(f"🔥 Error during re-synthesis: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
+
+# 5C. TRIAD NEIGHBOR SUGGESTIONS ROUTE
+@app.route('/suggest-neighbors', methods=['POST', 'OPTIONS'])
+def suggest_neighbors():
+    """
+    Returns same-domain allies and orthogonal counterweights from the 31-domain map
+    so the user can swap a single concept in the active triad with one click.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        target_word = (data.get('target_word') or data.get('word') or '').strip()
+        variables = data.get('variables', [])
+        limit = int(data.get('limit', 4))
+
+        if not target_word:
+            return jsonify({"error": "A target word is required."}), 400
+
+        suggestions = suggest_triad_neighbors(
+            target_word=target_word,
+            triad_words=variables,
+            limit=max(1, min(limit, 8))
+        )
+        return jsonify(suggestions), 200
+
+    except Exception as e:
+        print(f"🔥 Neighbor suggestion error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
 # 6. IMAGE GENERATION ROUTE
 @app.route('/generate-image', methods=['POST'])
 
