@@ -39,7 +39,7 @@ LENS_SYSTEM_PROMPTS = {
     ),
 }
 
-}
+
 
 
 def _resolve_system_prompt(lens: str) -> str:
