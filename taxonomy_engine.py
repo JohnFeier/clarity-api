@@ -520,16 +520,13 @@ def suggest_triad_neighbors(target_word, triad_words=None, limit=4):
             continue
         overlap = len(groups & target_domains)
         if overlap > 0:
-            # Rank by domain overlap first, then bridge richness, then alphabetical stability
             allies.append((overlap, len(groups), noun_key, sorted(groups)))
         elif not (groups & triad_domains):
-            # Orthogonal domain outside the entire active triad
             counterweights.append((len(groups), noun_key, sorted(groups)))
 
     allies.sort(key=lambda x: (-x[0], -x[1], x[2]))
     counterweights.sort(key=lambda x: (-x[0], x[1]))
 
-    # Deterministic stride sampling so counterweights span diverse domains instead of just 'A...'
     sampled_counterweights = []
     if counterweights:
         step = max(1, len(counterweights) // max(1, limit))
@@ -547,7 +544,9 @@ def suggest_triad_neighbors(target_word, triad_words=None, limit=4):
             for item in sampled_counterweights
         ]
     }
-   def compute_triad_tension(profiles):
+
+
+def compute_triad_tension(profiles):
     """
     Computes a deterministic Semantic Distance & Tension profile (0-100) across the 3 profiles
     using their 31-domain Kumu coordinates and bridge-node flags.
@@ -573,7 +572,6 @@ def suggest_triad_neighbors(target_word, triad_words=None, limit=4):
 
     bridge_nouns = [p["noun"] for p in (p1, p2, p3) if p.get("is_bridge")]
 
-    # Score: higher when concepts span more distinct domains and share fewer overlapping pairs
     raw_score = 35 + (unique_count * 12) - (pair_overlap_count * 14) + (len(bridge_nouns) * 5)
     tension_score = max(10, min(98, raw_score))
 
@@ -595,8 +593,10 @@ def suggest_triad_neighbors(target_word, triad_words=None, limit=4):
             "bc": {"shared": shared_23, "type": "Resonant Bond" if shared_23 else "Orthogonal Leap"},
             "ac": {"shared": shared_13, "type": "Resonant Bond" if shared_13 else "Orthogonal Leap"}
         }
-    } 
-    OPPOSING_OPERATOR_PAIRS = {
+    }
+
+
+OPPOSING_OPERATOR_PAIRS = {
     frozenset(["FORGE", "ERODE"]): ("Creation vs. Dissolution", "Generative construction collides directly with structural decay."),
     frozenset(["BIND", "COLLIDE"]): ("Cohesion vs. Rupture", "Integrative alignment strains against acute disruptive friction."),
     frozenset(["TRANSMIT", "CONTAIN"]): ("Diffusion vs. Containment", "Boundary-crossing amplification pushes against regulatory restraint."),
@@ -648,50 +648,7 @@ def detect_triad_paradox(profiles, primary_operator="FORGE", secondary_operator=
         "intensity": "Low",
         "resolution_note": "Forces reinforce rather than contradict each other across the triad."
     }
-    def recommend_bridge_catalysts(triad_words, limit=5):
-    """
-    Finds multi-domain bridge nouns from the 31-domain Kumu map that connect
-    two or more distinct domains present in the active triad (zero extra LLM calls).
-    """
-    load_taxonomy()
-    clean_words = [w.strip() for w in (triad_words or []) if w and w.strip()]
-    exclude = {w.lower() for w in clean_words}
 
-    triad_domains = set()
-    for w in clean_words:
-        key = w.lower()
-        if key in _NOUN_TO_GROUPS:
-            triad_domains.update(_NOUN_TO_GROUPS[key])
-        else:
-            triad_domains.update(_classify_unknown_noun(w))
-
-    scored_bridges = []
-    for noun_key, groups in sorted(_NOUN_TO_GROUPS.items()):
-        if noun_key in exclude or len(groups) < 2:
-            continue
-        overlap = sorted(groups & triad_domains)
-        if len(overlap) >= 2:
-            # Ideal bridge: spans at least 2 of the triad's active domains
-            scored_bridges.append((2, len(overlap), len(groups), noun_key, sorted(groups), overlap))
-        elif len(overlap) == 1:
-            # Secondary bridge: anchors 1 triad domain while opening a new adjacent domain
-            scored_bridges.append((1, 1, len(groups), noun_key, sorted(groups), overlap))
-
-    scored_bridges.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
-
-    return {
-        "triad": clean_words,
-        "active_domains": sorted(triad_domains),
-        "catalysts": [
-            {
-                "noun": item[3].title(),
-                "domains": item[4],
-                "connected_triad_domains": item[5],
-                "bridge_strength": "Cross-Triad Bridge" if item[0] == 2 else "Adjacent Expansion"
-            }
-            for item in scored_bridges[:limit]
-        ]
-    }
 
 def recommend_bridge_catalysts(triad_words, limit=5):
     """
@@ -716,10 +673,8 @@ def recommend_bridge_catalysts(triad_words, limit=5):
             continue
         overlap = sorted(groups & triad_domains)
         if len(overlap) >= 2:
-            # Ideal bridge: spans at least 2 of the triad's active domains
             scored_bridges.append((2, len(overlap), len(groups), noun_key, sorted(groups), overlap))
         elif len(overlap) == 1:
-            # Secondary bridge: anchors 1 triad domain while opening a new adjacent domain
             scored_bridges.append((1, 1, len(groups), noun_key, sorted(groups), overlap))
 
     scored_bridges.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
@@ -735,5 +690,64 @@ def recommend_bridge_catalysts(triad_words, limit=5):
                 "bridge_strength": "Cross-Triad Bridge" if item[0] == 2 else "Adjacent Expansion"
             }
             for item in scored_bridges[:limit]
+        ]
+    }
+
+
+def compute_triad_equilibrium(profiles, focal_star="", primary_operator="FORGE"):
+    """
+    Computes structural weight distribution and geometric equilibrium across the 3 concepts
+    using their 31-domain breadth, bridge status, and active Focal Star anchor (zero LLM calls).
+    """
+    if not profiles or len(profiles) < 3:
+        return {
+            "equilibrium_score": 100,
+            "geometry": "Symmetric Triangle",
+            "fulcrum_noun": "",
+            "weights": []
+        }
+
+    focal_key = (focal_star or "").strip().lower()
+    raw_weights = []
+    for p in profiles[:3]:
+        noun = p["noun"]
+        domain_count = max(1, len(p.get("domains", [])))
+        score = 10.0 + (domain_count * 4.5)
+        if p.get("is_bridge"):
+            score += 3.5
+        if noun.lower() == focal_key:
+            score += 4.0
+        raw_weights.append((noun, score, domain_count, bool(p.get("is_bridge"))))
+
+    total = sum(w[1] for w in raw_weights) or 1.0
+    shares = [round((w[1] / total) * 100, 1) for w in raw_weights]
+    shares[-1] = round(100.0 - sum(shares[:-1]), 1)
+
+    spread = max(shares) - min(shares)
+    equilibrium_score = max(15, min(99, int(round(100 - (spread * 1.8)))))
+
+    ranked = sorted(zip(shares, raw_weights), key=lambda x: (-x[0], x[1][0]))
+    fulcrum_noun = ranked[0][1][0]
+
+    if spread <= 9.0:
+        geometry = "Symmetric Triangle"
+    elif (ranked[0][0] - ranked[1][0]) >= 10.0:
+        geometry = "Anchor-Dominated"
+    else:
+        geometry = "Polarized Axis"
+
+    return {
+        "equilibrium_score": equilibrium_score,
+        "geometry": geometry,
+        "fulcrum_noun": fulcrum_noun,
+        "operator_axis": (primary_operator or "FORGE").strip().upper(),
+        "weights": [
+            {
+                "noun": item[0],
+                "share_pct": share,
+                "domain_count": item[2],
+                "is_bridge": item[3]
+            }
+            for share, item in zip(shares, raw_weights)
         ]
     }
