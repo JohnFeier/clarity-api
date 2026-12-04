@@ -271,9 +271,9 @@ def process():
             "bilingual_note": funnel_results.get("bilingual_note", ""),
             "operators": operators,
             "tension": funnel_results.get("tension", {}),
-            "paradox": funnel_results.get("paradox", {})
+            "paradox": funnel_results.get("paradox", {}),
+            "equilibrium": funnel_results.get("equilibrium", {})
         }), 200
-
     except Exception as e:
         print(f"🔥 Error occurred: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
