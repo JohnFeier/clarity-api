@@ -878,3 +878,42 @@ def detect_register_drift(profiles, lens="standard", bilingual_notes=False):
         "active_lens": selected_lens,
         "advisory": advisory
     }
+
+def simulate_operator_counterfactual(profiles, current_operator="FORGE", target_operator="ERODE"):
+    """
+    Simulates how the active triad's structural trajectory, paradox polarity, and
+    domain dynamics shift when projected through a counterfactual Vertical Operator (zero LLM calls).
+    """
+    curr_op = (current_operator or "FORGE").strip().upper()
+    alt_op = (target_operator or "ERODE").strip().upper()
+    if alt_op not in VERTICAL_OPERATORS:
+        alt_op = "FORGE"
+
+    nouns = [p["noun"] for p in (profiles or [])[:3]]
+    triad_label = " • ".join(nouns) if nouns else "Triad"
+
+    tension_data = compute_triad_tension(profiles)
+    paradox_data = detect_triad_paradox(
+        profiles,
+        primary_operator=alt_op,
+        secondary_operator=curr_op if curr_op != alt_op else "",
+        tension_data=tension_data
+    )
+    temporal_data = analyze_temporal_shift(profiles, primary_operator=alt_op)
+
+    is_polar_flip = frozenset([curr_op, alt_op]) in OPPOSING_OPERATOR_PAIRS
+
+    return {
+        "triad": nouns,
+        "from_operator": curr_op,
+        "to_operator": alt_op,
+        "is_polar_inversion": is_polar_flip,
+        "shift_summary": (
+            f"Inverting {triad_label} from {curr_op} to {alt_op} flips its primary vector: "
+            f"{temporal_data['present_pivot'].lower()}, leading toward a state that "
+            f"{temporal_data['future_trajectory'].lower()}."
+        ),
+        "counterfactual_paradox": paradox_data,
+        "counterfactual_temporal": temporal_data,
+        "available_operators": [op for op in VERTICAL_OPERATORS if op != curr_op]
+    }    

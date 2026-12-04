@@ -25,7 +25,14 @@ from radiant_clarity_engine import (
     get_signature_for_operator,
     build_radiance_image_prompt,
 )
-from taxonomy_engine import export_ledger_csv, get_ledger_data, suggest_triad_neighbors, recommend_bridge_catalysts
+from taxonomy_engine import (
+    export_ledger_csv,
+    get_ledger_data,
+    suggest_triad_neighbors,
+    recommend_bridge_catalysts,
+    lookup_nouns,
+    simulate_operator_counterfactual,
+)
 # 2. INITIALIZE APP & LOAD API KEY
 app = Flask(__name__, static_folder='static', template_folder='templates')
 load_dotenv()
