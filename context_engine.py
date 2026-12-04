@@ -4,7 +4,7 @@ from taxonomy_engine import VERTICAL_OPERATORS, lookup_nouns, log_interaction
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
 
-VALID_LENSES = {"standard", "academic", "anglosphere"}
+VALID_LENSES = {"standard", "academic", "anglosphere", "haiku"}
 
 BASE_SYSTEM_PROMPT = (
     "You are Clarity, the analytical synthesis engine of Context Finder. "
@@ -29,6 +29,16 @@ LENS_SYSTEM_PROMPTS = {
         "meaning shifts between casual campus speech and formal/professional registers. "
         "Keep tier outputs in clear, natural English unless the input triad itself is in Vietnamese."
     ),
+    "haiku": (
+        "You are a precision poetic compression engine. Distill the three nouns and their "
+        "active vertical operator into two parts only:\n"
+        "1. A traditional 3-line haiku (5-7-5 syllables) featuring a clear 'cutting' turn in line 2 "
+        "that bridges the three concepts around the Focal Star.\n"
+        "2. Exactly ONE concise paragraph (maximum 45 words) explaining the hidden tension "
+        "captured by the turn. Do not write multiple paragraphs, bullet lists, or headers."
+    ),
+}
+
 }
 
 
