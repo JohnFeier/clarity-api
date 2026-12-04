@@ -30,10 +30,11 @@ LENS_SYSTEM_PROMPTS = {
         "Keep tier outputs in clear, natural English unless the input triad itself is in Vietnamese."
     ),
     "haiku": (
-        "You are a precision poetic compression engine. Distill the three nouns and their "
+        "You are a precision poetic compression engine. Distill the three input concepts and their "
         "active vertical operator into two parts only:\n"
-        "1. A traditional 3-line haiku (5-7-5 syllables) featuring a clear 'cutting' turn in line 2 "
-        "that bridges the three concepts around the Focal Star.\n"
+        "1. A traditional 3-line haiku (5-7-5 syllables) where Line 1 embodies Concept 1, "
+        "Line 2 embodies Concept 2 with a clear 'cutting' turn, and Line 3 embodies Concept 3 "
+        "resolving around the Focal Star.\n"
         "2. Exactly ONE concise paragraph (maximum 45 words) explaining the hidden tension "
         "captured by the turn. Do not write multiple paragraphs, bullet lists, or headers."
     ),
@@ -261,6 +262,20 @@ def _run_triangulation_funnel(profiles, roles, lens="standard", focal_star=""):
     anglo_note = _anglosphere_focus_note(lens)
     focal_note = _focal_star_note(focal_star)
     reg_note = _non_english_register_note(profiles)
+    if lens == "haiku":
+        prompt = (
+            f"Semantic Map Coordinates:\n{coord_brief}\n\n"
+            f"Line 1 Concept: '{a['noun']}' ({', '.join(a['domains'])})\n"
+            f"Line 2 Concept (Cutting Turn): '{b['noun']}' ({', '.join(b['domains'])})\n"
+            f"Line 3 Concept: '{c['noun']}' ({', '.join(c['domains'])})\n"
+            f"{focal_note}{reg_note}\n\n"
+            "Write ONLY the 3-line 5-7-5 haiku (one concept per line) followed by ONE concise "
+            "paragraph (maximum 45 words) explaining the hidden tension."
+        )
+        haiku_output = get_synthesis(prompt, max_tokens=160, lens="haiku")
+        primary_op, secondary_op = _classify_vertical_operators(coord_brief, haiku_output)
+        return "", "", "", "", "", haiku_output, primary_op, secondary_op
+
 
     ab = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
@@ -272,8 +287,7 @@ def _run_triangulation_funnel(profiles, roles, lens="standard", focal_star=""):
     bc = get_synthesis(
         f"Semantic Map Coordinates:\n{coord_brief}\n\n"
         f"In ONE concise sentence (under 24 words), reveal the non-obvious intersection between "
-        f"'{b['noun']}' ({', '.join(b['domains'])}) and '{c['noun']}' ({', '.join(c['domains'])}).{anglo_note}{reg_note}",
-        max_tokens=75,
+        f"'{b['noun']}' ({', '.join(b['domains'])}) and '{c['noun']}' ({', '.join(c['domains'])}).{anglo_note}{reg_note}",        max_tokens=75,
         lens=lens
     )
     ac = get_synthesis(
