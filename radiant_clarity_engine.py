@@ -220,7 +220,8 @@ def build_radiance_image_prompt(core_synthesis, lens_name="", primary_operator="
 
 def run_radiance_engine(noun1, noun2, noun3, signature, secondary_operator=""):
     """
-    Synthesizes three concepts into a poetic insight using the operator-matched Radiance signature.
+    Synthesizes three concepts into a 5-7-5 haiku (one concept per line)
+    plus a single concise explanation paragraph using the operator-matched Radiance signature.
     """
     secondary_note = (
         f"- Secondary Undercurrent: {secondary_operator} (subtle counter-force in the background)\n"
@@ -237,8 +238,7 @@ def run_radiance_engine(noun1, noun2, noun3, signature, secondary_operator=""):
     )
 
     prompt = f"""
-    Interpret the relationship between the concepts **{noun1}**, **{noun2}**, and **{noun3}** 
-    using the following interpretive lens:
+Distill the relationship between **{noun1}**, **{noun2}**, and **{noun3}** through this interpretive lens:
 
 - Signature: {signature['name']} (Force Vector: {signature.get('operator', 'FORGE')})
 {secondary_note}{language_guidance}- Perspective: {signature['perspective']}
@@ -249,23 +249,32 @@ def run_radiance_engine(noun1, noun2, noun3, signature, secondary_operator=""):
 - Reasoning Style: {signature['logic']}
 - Visual Motif: {signature.get('visual_motif', '')}
 
-    Speak poetically, metaphorically, or archetypally. Structure your output in three short parts:
-1. A one-line metaphor.
-2. An expanded reflection.
-3. A philosophical implication.
-    """
+Output ONLY two parts (no headers, no numbered lists, no bullet points):
+1. A traditional 3-line haiku (strict 5-7-5 syllables):
+   - Line 1 (5 syllables): embodies **{noun1}**
+   - Line 2 (7 syllables): embodies **{noun2}** with a sharp poetic turn (kireji)
+   - Line 3 (5 syllables): embodies **{noun3}** resolving the tension
+2. A blank line, followed by ONE concise paragraph (maximum 45 words) explaining the hidden structural insight captured by the haiku's turn.
+"""
 
     try:
         response = openai.ChatCompletion.create(
             model="gpt-4o-mini",
             messages=[
-                {"role": "system", "content": "You are a poetic philosopher and master of metaphor."},
-                {"role": "user", "content": prompt}
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a precision poetic compression engine. You write strict 5-7-5 haikus "
+                        "(assigning one input concept per line) followed by a single concise paragraph "
+                        "under 45 words. Never use numbered lists, labels, or multiple paragraphs."
+                    ),
+                },
+                {"role": "user", "content": prompt},
             ],
-            temperature=0.85,
-            max_tokens=350
+            temperature=0.75,
+            max_tokens=180,
         )
-        
+
         return response.choices[0].message.content.strip()
 
     except Exception as e:
