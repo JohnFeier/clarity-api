@@ -648,3 +648,92 @@ def detect_triad_paradox(profiles, primary_operator="FORGE", secondary_operator=
         "intensity": "Low",
         "resolution_note": "Forces reinforce rather than contradict each other across the triad."
     }
+    def recommend_bridge_catalysts(triad_words, limit=5):
+    """
+    Finds multi-domain bridge nouns from the 31-domain Kumu map that connect
+    two or more distinct domains present in the active triad (zero extra LLM calls).
+    """
+    load_taxonomy()
+    clean_words = [w.strip() for w in (triad_words or []) if w and w.strip()]
+    exclude = {w.lower() for w in clean_words}
+
+    triad_domains = set()
+    for w in clean_words:
+        key = w.lower()
+        if key in _NOUN_TO_GROUPS:
+            triad_domains.update(_NOUN_TO_GROUPS[key])
+        else:
+            triad_domains.update(_classify_unknown_noun(w))
+
+    scored_bridges = []
+    for noun_key, groups in sorted(_NOUN_TO_GROUPS.items()):
+        if noun_key in exclude or len(groups) < 2:
+            continue
+        overlap = sorted(groups & triad_domains)
+        if len(overlap) >= 2:
+            # Ideal bridge: spans at least 2 of the triad's active domains
+            scored_bridges.append((2, len(overlap), len(groups), noun_key, sorted(groups), overlap))
+        elif len(overlap) == 1:
+            # Secondary bridge: anchors 1 triad domain while opening a new adjacent domain
+            scored_bridges.append((1, 1, len(groups), noun_key, sorted(groups), overlap))
+
+    scored_bridges.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
+
+    return {
+        "triad": clean_words,
+        "active_domains": sorted(triad_domains),
+        "catalysts": [
+            {
+                "noun": item[3].title(),
+                "domains": item[4],
+                "connected_triad_domains": item[5],
+                "bridge_strength": "Cross-Triad Bridge" if item[0] == 2 else "Adjacent Expansion"
+            }
+            for item in scored_bridges[:limit]
+        ]
+    }
+
+def recommend_bridge_catalysts(triad_words, limit=5):
+    """
+    Finds multi-domain bridge nouns from the 31-domain Kumu map that connect
+    two or more distinct domains present in the active triad (zero extra LLM calls).
+    """
+    load_taxonomy()
+    clean_words = [w.strip() for w in (triad_words or []) if w and w.strip()]
+    exclude = {w.lower() for w in clean_words}
+
+    triad_domains = set()
+    for w in clean_words:
+        key = w.lower()
+        if key in _NOUN_TO_GROUPS:
+            triad_domains.update(_NOUN_TO_GROUPS[key])
+        else:
+            triad_domains.update(_classify_unknown_noun(w))
+
+    scored_bridges = []
+    for noun_key, groups in sorted(_NOUN_TO_GROUPS.items()):
+        if noun_key in exclude or len(groups) < 2:
+            continue
+        overlap = sorted(groups & triad_domains)
+        if len(overlap) >= 2:
+            # Ideal bridge: spans at least 2 of the triad's active domains
+            scored_bridges.append((2, len(overlap), len(groups), noun_key, sorted(groups), overlap))
+        elif len(overlap) == 1:
+            # Secondary bridge: anchors 1 triad domain while opening a new adjacent domain
+            scored_bridges.append((1, 1, len(groups), noun_key, sorted(groups), overlap))
+
+    scored_bridges.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
+
+    return {
+        "triad": clean_words,
+        "active_domains": sorted(triad_domains),
+        "catalysts": [
+            {
+                "noun": item[3].title(),
+                "domains": item[4],
+                "connected_triad_domains": item[5],
+                "bridge_strength": "Cross-Triad Bridge" if item[0] == 2 else "Adjacent Expansion"
+            }
+            for item in scored_bridges[:limit]
+        ]
+    }

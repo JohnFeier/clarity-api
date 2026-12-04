@@ -25,8 +25,7 @@ from radiant_clarity_engine import (
     get_signature_for_operator,
     build_radiance_image_prompt,
 )
-from taxonomy_engine import export_ledger_csv, get_ledger_data, suggest_triad_neighbors
-
+from taxonomy_engine import export_ledger_csv, get_ledger_data, suggest_triad_neighbors, recommend_bridge_catalysts
 # 2. INITIALIZE APP & LOAD API KEY
 app = Flask(__name__, static_folder='static', template_folder='templates')
 load_dotenv()
@@ -379,6 +378,38 @@ def suggest_neighbors():
 
     except Exception as e:
         print(f"🔥 Neighbor suggestion error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+# 5D. BRIDGE-NODE & DOMAIN GAP RECOMMENDER ROUTE
+@app.route('/bridge-catalysts', methods=['POST', 'OPTIONS'])
+def bridge_catalysts():
+    """
+    Recommends multi-domain bridge nouns from the 31-domain map that link
+    disconnected domains in the active triad (ideal for rolling Stream Mode chains).
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        variables = data.get('variables', [])
+        limit = int(data.get('limit', 5))
+
+        if not variables or len(variables) < 3:
+            return jsonify({"error": "Three triad words are required."}), 400
+
+        result = recommend_bridge_catalysts(
+            triad_words=variables[:3],
+            limit=max(1, min(limit, 8))
+        )
+        return jsonify(result), 200
+
+    except Exception as e:
+        print(f"🔥 Bridge catalyst error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
 # 6. IMAGE GENERATION ROUTE
