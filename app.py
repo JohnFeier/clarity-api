@@ -237,14 +237,17 @@ def process():
             return jsonify({"error": "Three words are required."}), 400
 
         focal_star = (data.get('focal_star') or str(variables[0])).strip()
+        
+        era_tag = (data.get('era_tag') or '').strip()
 
         funnel_results = run_clarity_funnel(
             variables,
             lens=lens,
             bilingual_notes=bilingual_notes,
-            focal_star=focal_star
+            focal_star=focal_star,
+            era_tag=era_tag
         )
-
+      
         t1_combined = f"Intersections: {funnel_results['tier_1']['ab']} | {funnel_results['tier_1']['bc']} | {funnel_results['tier_1']['ac']}"
         t2_combined = f"Syntheses: {funnel_results['tier_2']['abbc']} and {funnel_results['tier_2']['bcac']}"
         proto_idea = funnel_results.get("tier_3", "Synthesis incomplete.")
@@ -272,7 +275,8 @@ def process():
             "operators": operators,
             "tension": funnel_results.get("tension", {}),
             "paradox": funnel_results.get("paradox", {}),
-            "equilibrium": funnel_results.get("equilibrium", {})
+            "equilibrium": funnel_results.get("equilibrium", {}),
+            "temporal": funnel_results.get("temporal", {})
         }), 200
     except Exception as e:
         print(f"🔥 Error occurred: {str(e)}", flush=True)
@@ -306,11 +310,14 @@ def re_synthesize():
         if not new_focal:
             return jsonify({"error": "No focal star provided."}), 400
 
+        era_tag = (data.get('era_tag') or '').strip()
+
         funnel_results = run_clarity_funnel(
             variables,
             lens=lens,
             bilingual_notes=bilingual_notes,
-            focal_star=new_focal
+            focal_star=new_focal,
+            era_tag=era_tag
         )
 
         t1_combined = f"Intersections: {funnel_results['tier_1']['ab']} | {funnel_results['tier_1']['bc']} | {funnel_results['tier_1']['ac']}"
@@ -339,7 +346,9 @@ def re_synthesize():
             "bilingual_note": funnel_results.get("bilingual_note", ""),
             "operators": operators,
             "tension": funnel_results.get("tension", {}),
-            "paradox": funnel_results.get("paradox", {})
+            "paradox": funnel_results.get("paradox", {}),
+            "equilibrium": funnel_results.get("equilibrium", {}),
+            "temporal": funnel_results.get("temporal", {})
         }), 200
 
     except Exception as e:

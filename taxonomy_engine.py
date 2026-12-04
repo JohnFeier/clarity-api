@@ -751,3 +751,78 @@ def compute_triad_equilibrium(profiles, focal_star="", primary_operator="FORGE")
             for share, item in zip(shares, raw_weights)
         ]
     }
+    
+    OPERATOR_TEMPORAL_ARCS = {
+    "FORGE": {
+        "past_seed": "Latent raw elements gathering before institutional form",
+        "present_pivot": "Active crystallization of a new structural synthesis",
+        "future_trajectory": "Consolidates into an enduring baseline paradigm"
+    },
+    "ERODE": {
+        "past_seed": "Legacy consensus taken for granted as permanent",
+        "present_pivot": "Progressive hollowing out of structural legitimacy",
+        "future_trajectory": "Leaves behind fragmented ruins awaiting replacement"
+    },
+    "BIND": {
+        "past_seed": "Isolated domains operating without shared grammar",
+        "present_pivot": "Cross-domain alignment locking disparate forces together",
+        "future_trajectory": "Forms a resilient, interdependent network"
+    },
+    "COLLIDE": {
+        "past_seed": "Accumulating boundary pressure kept artificially separate",
+        "present_pivot": "Acute friction and high-voltage structural rupture",
+        "future_trajectory": "Forces a decisive realignment across the fault line"
+    },
+    "TRANSMIT": {
+        "past_seed": "Localized signal confined to a single origin domain",
+        "present_pivot": "Rapid diffusion and amplification across boundaries",
+        "future_trajectory": "Becomes ambient cultural or systemic infrastructure"
+    },
+    "CONTAIN": {
+        "past_seed": "Unchecked volatility threatening systemic stability",
+        "present_pivot": "Active boundary regulation holding energy in check",
+        "future_trajectory": "Settles into governed equilibrium—or builds pressure for release"
+    },
+    "METABOLIZE": {
+        "past_seed": "External shock initially experienced as disruption",
+        "present_pivot": "Adaptive digestion turning friction into internal fuel",
+        "future_trajectory": "Emerges as a higher-order, evolved organism"
+    },
+    "ENDURE": {
+        "past_seed": "Deep cyclical recurrence established across prior eras",
+        "present_pivot": "Steadfast continuity outlasting surface turbulence",
+        "future_trajectory": "Reappears in recognizable form across future cycles"
+    }
+}
+
+
+def analyze_temporal_shift(profiles, primary_operator="FORGE", era_tag=""):
+    """
+    Maps the triad's structural trajectory across Past Seed, Present Pivot, and Future Trajectory
+    based on its vertical operator, domain composition, and optional era marker (zero extra LLM calls).
+    """
+    p_op = (primary_operator or "FORGE").strip().upper()
+    arc = OPERATOR_TEMPORAL_ARCS.get(p_op, OPERATOR_TEMPORAL_ARCS["FORGE"])
+    nouns = [p["noun"] for p in (profiles or [])[:3]]
+    era_clean = (era_tag or "").strip()
+
+    all_domains = []
+    for p in (profiles or [])[:3]:
+        for d in p.get("domains", []):
+            if d not in all_domains:
+                all_domains.append(d)
+
+    horizon = "Cyclical / Multi-Era" if p_op in {"ENDURE", "METABOLIZE"} else (
+        "Long-Arc Structural" if p_op in {"ERODE", "CONTAIN", "FORGE"} else "Rapid Inflection"
+    )
+
+    return {
+        "operator": p_op,
+        "horizon": horizon,
+        "era_focus": era_clean or "Trans-Historical",
+        "triad_sequence": nouns,
+        "anchor_domains": all_domains[:4],
+        "past_seed": arc["past_seed"],
+        "present_pivot": arc["present_pivot"],
+        "future_trajectory": arc["future_trajectory"]
+    }

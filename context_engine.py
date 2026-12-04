@@ -7,6 +7,7 @@ from taxonomy_engine import (
     compute_triad_tension,
     detect_triad_paradox,
     compute_triad_equilibrium,
+    analyze_temporal_shift,
 )
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
@@ -515,7 +516,7 @@ def _run_pure_dynamics_funnel(profiles, roles, lens="standard", focal_star=""):
     return ab, bc, ac, abbc, bcac, tier_3, primary_op, secondary_op
 
 
-def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual_notes=False, focal_star=None):
+def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual_notes=False, focal_star=None, era_tag=""):
     # Support both run_clarity_funnel(["a", "b", "c"]) and run_clarity_funnel("a", "b", "c")
     if isinstance(noun1, (list, tuple)):
         if len(noun1) < 3:
@@ -588,7 +589,11 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         focal_star=active_focal,
         primary_operator=primary_op
     )
-
+    temporal_data = analyze_temporal_shift(
+        profiles,
+        primary_operator=primary_op,
+        era_tag=era_tag
+    )
     return {
         "tier_1": {
             "ab": ab,
@@ -612,5 +617,6 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         },
         "tension": tension_data,
         "paradox": paradox_data,
-        "equilibrium": equilibrium_data
+        "equilibrium": equilibrium_data,
+        "temporal": temporal_data
     }
