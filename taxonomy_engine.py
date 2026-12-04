@@ -596,3 +596,55 @@ def suggest_triad_neighbors(target_word, triad_words=None, limit=4):
             "ac": {"shared": shared_13, "type": "Resonant Bond" if shared_13 else "Orthogonal Leap"}
         }
     } 
+    OPPOSING_OPERATOR_PAIRS = {
+    frozenset(["FORGE", "ERODE"]): ("Creation vs. Dissolution", "Generative construction collides directly with structural decay."),
+    frozenset(["BIND", "COLLIDE"]): ("Cohesion vs. Rupture", "Integrative alignment strains against acute disruptive friction."),
+    frozenset(["TRANSMIT", "CONTAIN"]): ("Diffusion vs. Containment", "Boundary-crossing amplification pushes against regulatory restraint."),
+    frozenset(["METABOLIZE", "ENDURE"]): ("Adaptation vs. Permanence", "Continuous evolutionary reshaping meets deep cyclical inertia.")
+}
+
+
+def detect_triad_paradox(profiles, primary_operator="FORGE", secondary_operator="", tension_data=None):
+    """
+    Detects structural paradoxes or dialectical counter-forces across the triad's
+    vertical operators and horizontal 31-domain coordinates (zero extra LLM calls).
+    """
+    p_op = (primary_operator or "FORGE").strip().upper()
+    s_op = (secondary_operator or "").strip().upper()
+    pair_key = frozenset([p_op, s_op]) if s_op else frozenset()
+
+    tension_score = (tension_data or {}).get("tension_score", 50)
+    unique_domains = (tension_data or {}).get("unique_domains", [])
+
+    if pair_key in OPPOSING_OPERATOR_PAIRS:
+        label, desc = OPPOSING_OPERATOR_PAIRS[pair_key]
+        return {
+            "has_paradox": True,
+            "paradox_type": label,
+            "pole_a": p_op,
+            "pole_b": s_op,
+            "intensity": "High",
+            "resolution_note": desc
+        }
+
+    if tension_score >= 78 and len(unique_domains) >= 3:
+        return {
+            "has_paradox": True,
+            "paradox_type": "Orthogonal Domain Dialectic",
+            "pole_a": unique_domains[0],
+            "pole_b": unique_domains[-1],
+            "intensity": "Moderate",
+            "resolution_note": (
+                f"Bridges {len(unique_domains)} non-overlapping domains under {p_op}, "
+                "requiring a third-order synthesis to reconcile competing frames."
+            )
+        }
+
+    return {
+        "has_paradox": False,
+        "paradox_type": "Coherent Vector",
+        "pole_a": p_op,
+        "pole_b": s_op or "Aligned",
+        "intensity": "Low",
+        "resolution_note": "Forces reinforce rather than contradict each other across the triad."
+    }
