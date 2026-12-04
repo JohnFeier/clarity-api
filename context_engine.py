@@ -6,6 +6,7 @@ from taxonomy_engine import (
     VERTICAL_OPERATORS,
     compute_triad_tension,
     detect_triad_paradox,
+    compute_triad_equilibrium,
 )
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
@@ -575,13 +576,18 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         funnel_mode=funnel_mode
     )
 
-from taxonomy_engine import (
-    lookup_nouns,
-    log_interaction,
-    VERTICAL_OPERATORS,
-    compute_triad_tension,
-    detect_triad_paradox,
-)
+    tension_data = compute_triad_tension(profiles)
+    paradox_data = detect_triad_paradox(
+        profiles,
+        primary_operator=primary_op,
+        secondary_operator=secondary_op,
+        tension_data=tension_data
+    )
+    equilibrium_data = compute_triad_equilibrium(
+        profiles,
+        focal_star=active_focal,
+        primary_operator=primary_op
+    )
 
     return {
         "tier_1": {
@@ -605,5 +611,6 @@ from taxonomy_engine import (
             "secondary": secondary_op
         },
         "tension": tension_data,
-        "paradox": paradox_data
+        "paradox": paradox_data,
+        "equilibrium": equilibrium_data
     }
