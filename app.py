@@ -277,6 +277,7 @@ def process():
             "paradox": funnel_results.get("paradox", {}),
             "equilibrium": funnel_results.get("equilibrium", {}),
             "temporal": funnel_results.get("temporal", {})
+            "register_drift": funnel_results.get("register_drift", {})
         }), 200
     except Exception as e:
         print(f"🔥 Error occurred: {str(e)}", flush=True)
@@ -349,6 +350,7 @@ def re_synthesize():
             "paradox": funnel_results.get("paradox", {}),
             "equilibrium": funnel_results.get("equilibrium", {}),
             "temporal": funnel_results.get("temporal", {})
+            "register_drift": funnel_results.get("register_drift", {})
         }), 200
 
     except Exception as e:

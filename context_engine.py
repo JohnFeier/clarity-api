@@ -8,6 +8,7 @@ from taxonomy_engine import (
     detect_triad_paradox,
     compute_triad_equilibrium,
     analyze_temporal_shift,
+    detect_register_drift,
 )
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
@@ -594,6 +595,11 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         primary_operator=primary_op,
         era_tag=era_tag
     )
+    register_data = detect_register_drift(
+        profiles,
+        lens=selected_lens,
+        bilingual_notes=bilingual_notes
+    )
     return {
         "tier_1": {
             "ab": ab,
@@ -618,5 +624,6 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         "tension": tension_data,
         "paradox": paradox_data,
         "equilibrium": equilibrium_data,
-        "temporal": temporal_data
+        "temporal": temporal_data,
+        "register_drift": register_data
     }

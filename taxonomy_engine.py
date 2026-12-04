@@ -751,7 +751,7 @@ def compute_triad_equilibrium(profiles, focal_star="", primary_operator="FORGE")
             for share, item in zip(shares, raw_weights)
         ]
     }
-    
+
     OPERATOR_TEMPORAL_ARCS = {
     "FORGE": {
         "past_seed": "Latent raw elements gathering before institutional form",
@@ -825,4 +825,56 @@ def analyze_temporal_shift(profiles, primary_operator="FORGE", era_tag=""):
         "past_seed": arc["past_seed"],
         "present_pivot": arc["present_pivot"],
         "future_trajectory": arc["future_trajectory"]
+    }
+
+    INSTITUTIONAL_DOMAINS = {
+    "Governance", "Law", "Economics", "Finance", "Institutions",
+    "Science", "Technology", "Academia", "Politics", "Industry"
+}
+LIVED_CULTURAL_DOMAINS = {
+    "Emotion", "Culture", "Family", "Ritual", "Art",
+    "Mythology", "Spirituality", "Language", "Body", "Identity"
+}
+
+def detect_register_drift(profiles, lens="standard", bilingual_notes=False):
+    """
+    Detects cross-cultural (English <-> Tiếng Việt) and register drift (Academic/Institutional
+    vs. Everyday/Colloquial) across the active triad (zero extra LLM calls).
+    """
+    nouns = [p["noun"] for p in (profiles or [])[:3]]
+    has_vietnamese_diacritics = any(any(ord(ch) > 127 for ch in n) for n in nouns)
+    selected_lens = (lens or "standard").strip().lower()
+
+    all_domains = set()
+    for p in (profiles or [])[:3]:
+        all_domains.update(p.get("domains", []))
+
+    has_institutional = bool(all_domains & INSTITUTIONAL_DOMAINS)
+    has_lived = bool(all_domains & LIVED_CULTURAL_DOMAINS)
+
+    if has_vietnamese_diacritics or selected_lens == "anglosphere" or bilingual_notes:
+        drift_mode = "Cross-Cultural (EN ↔ VI)"
+        risk_level = "High" if (has_institutional and has_lived) else "Moderate"
+        advisory = (
+            "Literal word-for-word translation risks flattening relational, face-saving, "
+            "or register-specific subtext between English and Tiếng Việt."
+        )
+    elif has_institutional and has_lived:
+        drift_mode = "Formal ↔ Lived Register Split"
+        risk_level = "Moderate"
+        advisory = (
+            "Pairs systemic/institutional vocabulary with intimate human experience; "
+            "watch how clinical definitions diverge from lived everyday meaning."
+        )
+    else:
+        drift_mode = "Unified Register"
+        risk_level = "Low"
+        advisory = "All three concepts operate within a consistent communicative register."
+
+    return {
+        "drift_mode": drift_mode,
+        "risk_level": risk_level,
+        "has_non_ascii_terms": has_vietnamese_diacritics,
+        "active_lens": selected_lens,
+        "advisory": advisory
     }
