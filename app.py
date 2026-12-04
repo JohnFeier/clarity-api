@@ -276,9 +276,51 @@ def process():
     except Exception as e:
         print(f"🔥 Error occurred: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
+# app.py
+
+from flask import Flask, render_template, request, jsonify
+import context_engine # Assuming this is your existing engine module
+
+app = Flask(__name__)
+
+# --- Existing routes (home, process, etc.) ---
+
+# --- NEW Route for Module #1 ---
+@app.route('/re-synthesize', methods=['POST'])
+def re_synthesize():
+    """
+    Handles the AJAX request to re-synthesize the triad
+    around a new focal star.
+    """
+    try:
+        data = request.get_json()
+        new_focal_noun = data.get('new_focal')
+
+        if not new_focal_noun:
+            return jsonify({'error': 'No focal noun provided'}), 400
+
+        # 1. Call the engine with the new focus.
+        #    We assume context_engine.recompute_around(noun) exists.
+        #    It should return a dictionary containing:
+        #    - 'synthesis_html': The rendered HTML string for the new analysis.
+        #    - 'focal_star': The confirmed focal star string.
+        #    - (Optional) 'other_metadata': Any other state to update.
+        updated_triad_data = context_engine.recompute_around(new_focal_noun)
+
+        # 2. Return the data as JSON for the frontend.
+        return jsonify(updated_triad_data)
+
+    except Exception as e:
+        # Log the error for debugging
+        print(f"Error during re-synthesis: {e}")
+        return jsonify({'error': 'Internal server error'}), 500
+
+if __name__ == '__main__':
+    app.run(debug=True)
 
 # 6. IMAGE GENERATION ROUTE
 @app.route('/generate-image', methods=['POST'])
+
 def generate_image():
     try:
         data = request.get_json(force=True)
