@@ -278,46 +278,70 @@ def process():
         return jsonify({"error": str(e)}), 500
 # app.py
 
-from flask import Flask, render_template, request, jsonify
-import context_engine # Assuming this is your existing engine module
-
-app = Flask(__name__)
-
-# --- Existing routes (home, process, etc.) ---
-
-# --- NEW Route for Module #1 ---
-@app.route('/re-synthesize', methods=['POST'])
+# 5B. INSTANT FOCAL STAR RE-SYNTHESIS ROUTE
+@app.route('/re-synthesize', methods=['POST', 'OPTIONS'])
 def re_synthesize():
     """
-    Handles the AJAX request to re-synthesize the triad
-    around a new focal star.
+    Re-synthesizes an active 3-word triad around a newly clicked Focal Star
+    without reloading the page.
     """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
     try:
-        data = request.get_json()
-        new_focal_noun = data.get('new_focal')
+        data = request.get_json(force=True)
+        variables = data.get('variables', [])
+        new_focal = (data.get('new_focal') or data.get('focal_star') or '').strip()
+        lens = (data.get('lens') or 'standard').strip().lower()
+        raw_bilingual = data.get('bilingual_notes', False)
+        bilingual_notes = str(raw_bilingual).strip().lower() in {"true", "1", "yes", "on"}
 
-        if not new_focal_noun:
-            return jsonify({'error': 'No focal noun provided'}), 400
+        if not variables or len(variables) < 3:
+            return jsonify({"error": "All three triad words are required."}), 400
+        if not new_focal:
+            return jsonify({"error": "No focal star provided."}), 400
 
-        # 1. Call the engine with the new focus.
-        #    We assume context_engine.recompute_around(noun) exists.
-        #    It should return a dictionary containing:
-        #    - 'synthesis_html': The rendered HTML string for the new analysis.
-        #    - 'focal_star': The confirmed focal star string.
-        #    - (Optional) 'other_metadata': Any other state to update.
-        updated_triad_data = context_engine.recompute_around(new_focal_noun)
+        funnel_results = run_clarity_funnel(
+            variables,
+            lens=lens,
+            bilingual_notes=bilingual_notes,
+            focal_star=new_focal
+        )
 
-        # 2. Return the data as JSON for the frontend.
-        return jsonify(updated_triad_data)
+        t1_combined = f"Intersections: {funnel_results['tier_1']['ab']} | {funnel_results['tier_1']['bc']} | {funnel_results['tier_1']['ac']}"
+        t2_combined = f"Syntheses: {funnel_results['tier_2']['abbc']} and {funnel_results['tier_2']['bcac']}"
+        proto_idea = funnel_results.get("tier_3", "Synthesis incomplete.")
+
+        noun1, noun2, noun3 = [v.strip() for v in variables[:3]]
+        operators = funnel_results.get("operators", {})
+        primary_op = operators.get("primary", "FORGE")
+        secondary_op = operators.get("secondary", "")
+        selected_signature = get_signature_for_operator(primary_op)
+
+        radiance_output = run_radiance_engine(
+            noun1, noun2, noun3, selected_signature, secondary_operator=secondary_op
+        )
+
+        return jsonify({
+            "summary_1": t1_combined,
+            "summary_2": t2_combined,
+            "summary_3": proto_idea,
+            "focal_star": funnel_results.get("focal_star", new_focal),
+            "radiance": radiance_output,
+            "radiance_lens": selected_signature["name"],
+            "funnel_mode": funnel_results.get("funnel_mode", "triangulation"),
+            "lens": funnel_results.get("lens", "standard"),
+            "bilingual_note": funnel_results.get("bilingual_note", ""),
+            "operators": operators
+        }), 200
 
     except Exception as e:
-        # Log the error for debugging
-        print(f"Error during re-synthesis: {e}")
-        return jsonify({'error': 'Internal server error'}), 500
-
-if __name__ == '__main__':
-    app.run(debug=True)
-
+        print(f"🔥 Error during re-synthesis: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
 # 6. IMAGE GENERATION ROUTE
 @app.route('/generate-image', methods=['POST'])
 
