@@ -270,7 +270,8 @@ def process():
             "funnel_mode": funnel_results.get("funnel_mode", "triangulation"),
             "lens": funnel_results.get("lens", "standard"),
             "bilingual_note": funnel_results.get("bilingual_note", ""),
-            "operators": operators
+            "operators": operators,
+            "tension": funnel_results.get("tension", {})
         }), 200
 
     except Exception as e:
@@ -336,7 +337,8 @@ def re_synthesize():
             "funnel_mode": funnel_results.get("funnel_mode", "triangulation"),
             "lens": funnel_results.get("lens", "standard"),
             "bilingual_note": funnel_results.get("bilingual_note", ""),
-            "operators": operators
+            "operators": operators,
+            "tension": funnel_results.get("tension", {})
         }), 200
 
     except Exception as e:

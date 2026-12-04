@@ -1,6 +1,6 @@
 import os
 import openai
-from taxonomy_engine import VERTICAL_OPERATORS, lookup_nouns, log_interaction
+from taxonomy_engine import lookup_nouns, log_interaction, VERTICAL_OPERATORS, compute_triad_tension
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
 
@@ -589,5 +589,6 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         "operators": {
             "primary": primary_op,
             "secondary": secondary_op
-        }
+        },
+        "tension": compute_triad_tension(profiles)
     }

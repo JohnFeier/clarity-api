@@ -547,3 +547,52 @@ def suggest_triad_neighbors(target_word, triad_words=None, limit=4):
             for item in sampled_counterweights
         ]
     }
+   def compute_triad_tension(profiles):
+    """
+    Computes a deterministic Semantic Distance & Tension profile (0-100) across the 3 profiles
+    using their 31-domain Kumu coordinates and bridge-node flags.
+    """
+    if not profiles or len(profiles) < 3:
+        return {
+            "tension_score": 50,
+            "regime": "Balanced Triad",
+            "unique_domain_count": 0,
+            "bridge_nouns": [],
+            "pairs": {}
+        }
+
+    p1, p2, p3 = profiles[0], profiles[1], profiles[2]
+    d1, d2, d3 = set(p1.get("domains", [])), set(p2.get("domains", [])), set(p3.get("domains", []))
+    all_domains = d1 | d2 | d3
+    unique_count = len(all_domains)
+
+    shared_12 = sorted(d1 & d2)
+    shared_23 = sorted(d2 & d3)
+    shared_13 = sorted(d1 & d3)
+    pair_overlap_count = sum(1 for s in (shared_12, shared_23, shared_13) if s)
+
+    bridge_nouns = [p["noun"] for p in (p1, p2, p3) if p.get("is_bridge")]
+
+    # Score: higher when concepts span more distinct domains and share fewer overlapping pairs
+    raw_score = 35 + (unique_count * 12) - (pair_overlap_count * 14) + (len(bridge_nouns) * 5)
+    tension_score = max(10, min(98, raw_score))
+
+    if pair_overlap_count == 0 and unique_count >= 3:
+        regime = "High-Voltage Collision"
+    elif pair_overlap_count >= 2 and unique_count <= 2:
+        regime = "Harmonic Cluster"
+    else:
+        regime = "Bridged Cross-Domain"
+
+    return {
+        "tension_score": tension_score,
+        "regime": regime,
+        "unique_domain_count": unique_count,
+        "unique_domains": sorted(all_domains),
+        "bridge_nouns": bridge_nouns,
+        "pairs": {
+            "ab": {"shared": shared_12, "type": "Resonant Bond" if shared_12 else "Orthogonal Leap"},
+            "bc": {"shared": shared_23, "type": "Resonant Bond" if shared_23 else "Orthogonal Leap"},
+            "ac": {"shared": shared_13, "type": "Resonant Bond" if shared_13 else "Orthogonal Leap"}
+        }
+    } 
