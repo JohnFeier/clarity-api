@@ -1002,7 +1002,7 @@ def solve_missing_triad_corner(noun_a, noun_b, desired_operator="FORGE", target_
         ]
     }
 
-    def bisect_triad_edge(noun_a, noun_b, depth=2, limit_per_step=3):
+def bisect_triad_edge(noun_a, noun_b, depth=2, limit_per_step=3):
     """
     Zeno's Infinite Bisection Zoom: recursively bisects the conceptual distance between
     two concepts (A and B) by finding intermediate bridge concepts from the 31-domain map
@@ -1083,4 +1083,83 @@ def solve_missing_triad_corner(noun_a, noun_b, desired_operator="FORGE", target_
         "bisection_depth": max_depth,
         "step_count": len(nodes),
         "path": nodes
+    }
+
+    STABILIZING_OPERATORS = {"BIND", "ENDURE", "CONTAIN"}
+VOLATILE_DOMAINS = {
+    "Chaos", "Risk", "Crisis", "Nature", "Ecology", "Technology",
+    "Psychology", "Unconscious", "Mythology", "Emergence", "Evolution"
+}
+
+
+def detect_black_swan_fragility(profiles, primary_operator="FORGE", secondary_operator=""):
+    """
+    Black Swan / Inductive Fragility Detector: evaluates whether the active triad
+    exhibits false inductive stability (high domain clustering under stabilizing operators)
+    and identifies unrepresented volatile domains capable of asymmetric disruption
+    (zero extra LLM calls).
+    """
+    load_taxonomy()
+    p_op = (primary_operator or "FORGE").strip().upper()
+    s_op = (secondary_operator or "").strip().upper()
+
+    present_domains = set()
+    bridge_count = 0
+    for p in (profiles or [])[:3]:
+        present_domains.update(p.get("domains", []))
+        if p.get("is_bridge"):
+            bridge_count += 1
+
+    domain_span = len(present_domains)
+    has_stabilizing_bias = p_op in STABILIZING_OPERATORS
+    has_volatile_exposure = bool(present_domains & VOLATILE_DOMAINS)
+
+    # Fragility is highest when the triad clusters in <= 2 domains under a stabilizing operator
+    # with zero exposure to volatile/emergent domains
+    score = 40
+    if domain_span <= 2:
+        score += 25
+    elif domain_span == 3:
+        score += 10
+    else:
+        score -= 10
+
+    if has_stabilizing_bias:
+        score += 20
+    if not has_volatile_exposure:
+        score += 12
+    if bridge_count == 0:
+        score += 8
+
+    fragility_score = max(12, min(96, score))
+
+    if fragility_score >= 72:
+        profile_label = "High Inductive Fragility (Black Swan Vulnerable)"
+    elif fragility_score >= 48:
+        profile_label = "Moderate Asymmetric Exposure"
+    else:
+        profile_label = "Antifragile / Multi-Domain Hedged"
+
+    # Surface 3 unrepresented volatile domains from the active taxonomy as blind-spot alerts
+    available_volatile = sorted((_ALL_GROUPS & VOLATILE_DOMAINS) - present_domains)
+    if not available_volatile:
+        available_volatile = sorted(_ALL_GROUPS - present_domains)
+    blind_spot_domains = available_volatile[:3]
+
+    return {
+        "fragility_score": fragility_score,
+        "fragility_profile": profile_label,
+        "domain_span": domain_span,
+        "stabilizing_bias": has_stabilizing_bias,
+        "volatile_exposure": has_volatile_exposure,
+        "blind_spot_domains": blind_spot_domains,
+        "warning_note": (
+            f"Triad spans {domain_span} domain(s) under {p_op}"
+            + (f" → {s_op}" if s_op else "")
+            + (
+                f"; unmodeled shocks from {', '.join(blind_spot_domains)} could invalidate linear extrapolations."
+                if blind_spot_domains
+                else "; broad multi-domain coverage buffers against single-axis shocks."
+            )
+        )
     }

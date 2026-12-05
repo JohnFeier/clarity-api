@@ -9,6 +9,7 @@ from taxonomy_engine import (
     compute_triad_equilibrium,
     analyze_temporal_shift,
     detect_register_drift,
+    detect_black_swan_fragility,
 )
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
@@ -600,6 +601,11 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         lens=selected_lens,
         bilingual_notes=bilingual_notes
     )
+    black_swan_data = detect_black_swan_fragility(
+        profiles,
+        primary_operator=primary_op,
+        secondary_operator=secondary_op
+    )
     return {
         "tier_1": {
             "ab": ab,
@@ -625,5 +631,6 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         "paradox": paradox_data,
         "equilibrium": equilibrium_data,
         "temporal": temporal_data,
-        "register_drift": register_data
+        "register_drift": register_data,
+        "black_swan": black_swan_data
     }
