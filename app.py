@@ -665,6 +665,87 @@ def bluesky_reply():
         print(f"🔥 Bluesky reply error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
+@app.route('/bluesky-reply-variants', methods=['POST', 'OPTIONS'])
+def bluesky_reply_variants():
+    """
+    Generates 3 distinct, link-free Bluesky reply angles (<260 chars each) tailored
+    for thoughtful engagement with writers and creators:
+      1. Resonant Observation
+      2. Socratic Question
+      3. Counter-Intuitive Inversion
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        tier_3 = (data.get('tier_3') or data.get('summary_3') or '').strip()
+        target_post = (data.get('target_post') or '').strip()
+        primary_op = (data.get('primary_operator') or 'FORGE').strip().upper()
+        secondary_op = (data.get('secondary_operator') or '').strip().upper()
+
+        if not tier_3 or tier_3 == "No result found.":
+            return jsonify({"error": "No synthesis available to distill."}), 400
+
+        context_block = f"Target Post Being Replied To:\n{target_post[:600]}\n\n" if target_post else ""
+        op_note = f"{primary_op} -> {secondary_op}" if secondary_op else primary_op
+
+        prompt = (
+            f"{context_block}"
+            f"Core Triadic Synthesis ({op_note}):\n{tier_3}\n\n"
+            "Write 3 distinct conversational Bluesky replies grounded in this synthesis.\n"
+            "Strict rules:\n"
+            "- Return ONLY valid JSON with a single key \"variants\" containing an array of 3 objects, "
+            "each with keys \"angle\" and \"text\".\n"
+            "- Angle 1: \"Resonant Observation\" (crisp, insightful reframing).\n"
+            "- Angle 2: \"Socratic Question\" (genuinely curious open-ended question).\n"
+            "- Angle 3: \"Counter-Intuitive Inversion\" (surprising reversal of conventional wisdom).\n"
+            "- Every \"text\" MUST be strictly under 260 characters.\n"
+            "- NO URLs, NO links, NO hashtags, NO emojis, and NO mention of Context Finder.\n"
+            "- Sound like a thoughtful human writer conversing peer-to-peer."
+        )
+
+        response = openai.ChatCompletion.create(
+            model="gpt-4o-mini",
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You craft high-signal, link-free Bluesky replies under 260 characters in strict JSON format."
+                },
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.78,
+            max_tokens=360
+        )
+
+        raw = response.choices[0].message["content"].strip()
+        if raw.startswith("```"):
+            raw = raw.strip("`").replace("json\n", "", 1).strip()
+        parsed = json.loads(raw)
+        raw_variants = parsed.get("variants", [])[:3]
+
+        cleaned_variants = []
+        for idx, item in enumerate(raw_variants, start=1):
+            angle = str(item.get("angle") or f"Angle {idx}").strip()
+            txt = str(item.get("text") or "").strip().strip('"')
+            if len(txt) > 280:
+                txt = txt[:277].rsplit(" ", 1)[0] + "..."
+            cleaned_variants.append({
+                "angle": angle,
+                "text": txt,
+                "char_count": len(txt)
+            })
+
+        return jsonify({"variants": cleaned_variants}), 200
+
+    except Exception as e:
+        print(f"🔥 Bluesky reply variants error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
 # 6C. BLUESKY 3-POST THREAD BUILDER
 @app.route('/bluesky-thread', methods=['POST'])
 def bluesky_thread():
