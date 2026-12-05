@@ -429,3 +429,79 @@ def build_radiance_variation_matrix(
         "synthesis_operator": synthesis_op,
         "panels": matrix,
     }
+
+def decode_radiance_symbolism(
+    nouns,
+    core_synthesis="",
+    lens_name="",
+    primary_operator="FORGE",
+    secondary_operator="",
+    equilibrium_geometry="Symmetric Triangle",
+):
+    """
+    Radiance Alt-Text & Symbolic Iconography Decoder: generates accessible, screen-reader
+    alt-text (under 950 chars for Bluesky AT Protocol) plus a structured symbol legend
+    mapping each triad noun and vertical operator to its visual archetype (zero LLM calls).
+    """
+    sig = get_signature_by_name_or_operator(lens_name=lens_name, primary_operator=primary_operator)
+    p_op = sig.get("operator", "FORGE")
+    s_op = (secondary_operator or "").strip().upper()
+    clean_nouns = [str(n).strip() for n in (nouns or []) if str(n).strip()][:3]
+    while len(clean_nouns) < 3:
+        clean_nouns.append("Anchor")
+
+    role_motifs = (
+        ["central towering monolith", "left orbiting satellite", "right orbiting satellite"]
+        if equilibrium_geometry == "Anchor-Dominated"
+        else (
+            ["left pole figure", "right counter-pole figure", "luminous central bridge"]
+            if equilibrium_geometry == "Polarized Axis"
+            else ["apex geometric node", "left foundation node", "right foundation node"]
+        )
+    )
+
+    legend = [
+        {
+            "concept": clean_nouns[0],
+            "visual_element": role_motifs[0],
+            "symbolic_function": f"Primary anchor channeled through {sig['name']} ({p_op})"
+        },
+        {
+            "concept": clean_nouns[1],
+            "visual_element": role_motifs[1],
+            "symbolic_function": "Relational counterweight and inflection point"
+        },
+        {
+            "concept": clean_nouns[2],
+            "visual_element": role_motifs[2],
+            "symbolic_function": (
+                f"Synthesis catalyst modulated by {s_op}" if s_op else "Triadic resolution anchor"
+            )
+        }
+    ]
+
+    summary_snip = (core_synthesis or "").strip()
+    if len(summary_snip) > 260:
+        summary_snip = summary_snip[:257].rsplit(" ", 1)[0] + "..."
+
+    undercurrent_phrase = f" with a {s_op} undercurrent" if s_op else ""
+    alt_text = (
+        f"Symbolic artwork in the '{sig['name']}' style ({p_op} vector{undercurrent_phrase}), "
+        f"featuring {sig['visual_motif'].lower()}. "
+        f"Three interconnected visual anchors represent {clean_nouns[0]} ({role_motifs[0]}), "
+        f"{clean_nouns[1]} ({role_motifs[1]}), and {clean_nouns[2]} ({role_motifs[2]}). "
+        + (f"Core synthesis: {summary_snip}" if summary_snip else "")
+    ).strip()
+
+    if len(alt_text) > 950:
+        alt_text = alt_text[:947].rsplit(" ", 1)[0] + "..."
+
+    return {
+        "lens_name": sig["name"],
+        "primary_operator": p_op,
+        "secondary_operator": s_op,
+        "visual_motif": sig["visual_motif"],
+        "alt_text": alt_text,
+        "char_count": len(alt_text),
+        "iconography_legend": legend,
+    }    

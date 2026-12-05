@@ -24,6 +24,8 @@ from radiant_clarity_engine import (
     run_radiance_engine,
     get_signature_for_operator,
     build_radiance_image_prompt,
+    build_radiance_variation_matrix,
+    decode_radiance_symbolism,
 )
 from taxonomy_engine import (
     export_ledger_csv,
@@ -555,6 +557,70 @@ def generate_image():
         })
     except Exception as e:
         print(f"🔥 Image Error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/radiance-matrix', methods=['POST', 'OPTIONS'])
+def radiance_matrix():
+    """
+    Returns a 3-panel Radiance visual prompt matrix (Thesis, Antithesis, Synthesis)
+    tailored to the active triad's vertical operators and structural geometry.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        core_prompt = (data.get('prompt') or data.get('summary_3') or '').strip()
+        if not core_prompt:
+            return jsonify({"error": "A core synthesis prompt is required."}), 400
+
+        matrix = build_radiance_variation_matrix(
+            core_synthesis=core_prompt,
+            primary_operator=data.get('primary_operator', 'FORGE'),
+            secondary_operator=data.get('secondary_operator', ''),
+            tension_score=int(data.get('tension_score', 50)),
+            equilibrium_geometry=data.get('equilibrium_geometry', 'Symmetric Triangle'),
+            has_paradox=bool(data.get('has_paradox', False)),
+        )
+        return jsonify(matrix), 200
+    except Exception as e:
+        print(f"🔥 Radiance matrix error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route('/radiance-alt-text', methods=['POST', 'OPTIONS'])
+def radiance_alt_text():
+    """
+    Generates accessible screen-reader alt-text (<950 chars for Bluesky) and a
+    symbolic iconography legend for any Radiance triad visualization.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        variables = data.get('variables') or [
+            data.get('w1', ''), data.get('w2', ''), data.get('w3', '')
+        ]
+        decoded = decode_radiance_symbolism(
+            nouns=variables,
+            core_synthesis=data.get('summary_3') or data.get('prompt') or '',
+            lens_name=data.get('radiance_lens', ''),
+            primary_operator=data.get('primary_operator', 'FORGE'),
+            secondary_operator=data.get('secondary_operator', ''),
+            equilibrium_geometry=data.get('equilibrium_geometry', 'Symmetric Triangle'),
+        )
+        return jsonify(decoded), 200
+    except Exception as e:
+        print(f"🔥 Radiance alt-text error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
 # 6B. BLUESKY REPLY GENERATOR (LINK-FREE, <300 CHARS)
