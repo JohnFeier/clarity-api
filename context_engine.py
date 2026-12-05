@@ -10,6 +10,7 @@ from taxonomy_engine import (
     analyze_temporal_shift,
     detect_register_drift,
     detect_black_swan_fragility,
+    analyze_boundary_stress,
 )
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
@@ -606,6 +607,12 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         primary_operator=primary_op,
         secondary_operator=secondary_op
     )
+    boundary_data = analyze_boundary_stress(
+        profiles,
+        primary_operator=primary_op,
+        focal_star=active_focal,
+        tension_data=tension_data
+    )
     return {
         "tier_1": {
             "ab": ab,
@@ -627,10 +634,11 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
             "primary": primary_op,
             "secondary": secondary_op
         },
-        "tension": tension_data,
+       "tension": tension_data,
         "paradox": paradox_data,
         "equilibrium": equilibrium_data,
         "temporal": temporal_data,
         "register_drift": register_data,
-        "black_swan": black_swan_data
+        "black_swan": black_swan_data,
+        "boundary_stress": boundary_data
     }

@@ -1163,3 +1163,49 @@ def detect_black_swan_fragility(profiles, primary_operator="FORGE", secondary_op
             )
         )
     }
+
+OPERATOR_THRESHOLD_SHADOWS = {
+    "FORGE": ("Hyper-Construction / Over-Engineering", "ERODE", "Unchecked accumulation collapses under its own structural weight."),
+    "ERODE": ("Terminal Dissolution", "COLLIDE", "Total hollowing leaves zero buffer, turning gradual decay into sudden systemic rupture."),
+    "BIND": ("Rigid Conformity / Lock-In", "CONTAIN", "Over-tightening cohesion eliminates adaptability and traps the triad in stasis."),
+    "COLLIDE": ("Runaway Escalation", "ERODE", "Sustained friction beyond breaking threshold pulverizes all three anchors."),
+    "TRANSMIT": ("Signal Saturation / Noise Flood", "CONTAIN", "Infinite amplification drowns meaning in noise, forcing emergency containment."),
+    "CONTAIN": ("Brittle Over-Suppression", "COLLIDE", "Excessive constraint builds latent pressure until a single grain triggers rupture."),
+    "METABOLIZE": ("Identity Dilution (Ship of Theseus)", "ERODE", "Continuous adaptation past threshold erases the core anchor's original identity."),
+    "ENDURE": ("Ossified Inertia", "ERODE", "Refusal to adapt across shifting conditions turns durability into quiet obsolescence.")
+}
+
+
+def analyze_boundary_stress(profiles, primary_operator="FORGE", focal_star="", tension_data=None):
+    """
+    Sorites / Boundary Stress Lens: models what happens when the Focal Star or dominant
+    Vertical Operator is scaled to an extreme limit condition, identifying the phase-transition
+    threshold where a constructive force flips into its shadow operator (zero extra LLM calls).
+    """
+    p_op = (primary_operator or "FORGE").strip().upper()
+    shadow_name, flip_op, failure_mode = OPERATOR_THRESHOLD_SHADOWS.get(
+        p_op, OPERATOR_THRESHOLD_SHADOWS["FORGE"]
+    )
+    nouns = [p["noun"] for p in (profiles or [])[:3]]
+    anchor = (focal_star or (nouns[0] if nouns else "Anchor")).strip()
+    tension_score = (tension_data or {}).get("tension_score", 50)
+
+    # Higher baseline tension lowers the Sorites tipping margin before phase transition
+    tipping_margin = max(14, min(88, 100 - int(tension_score * 0.72)))
+    sensitivity = (
+        "Hair-Trigger (Low Sorites Margin)" if tipping_margin <= 35
+        else ("Moderate Threshold Buffer" if tipping_margin <= 60 else "High Saturation Tolerance")
+    )
+
+    return {
+        "focal_stress_node": anchor,
+        "base_operator": p_op,
+        "shadow_regime": shadow_name,
+        "phase_flip_operator": flip_op,
+        "tipping_margin_pct": tipping_margin,
+        "sensitivity": sensitivity,
+        "threshold_note": (
+            f"Scaling '{anchor}' under {p_op} approaches a Sorites tipping point ({tipping_margin}% margin): "
+            f"{failure_mode} (flips toward {flip_op})."
+        )
+    }    

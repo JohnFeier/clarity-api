@@ -288,7 +288,8 @@ def process():
             "equilibrium": funnel_results.get("equilibrium", {}),
             "temporal": funnel_results.get("temporal", {}),
             "register_drift": funnel_results.get("register_drift", {}),
-            "black_swan": funnel_results.get("black_swan", {})
+            "black_swan": funnel_results.get("black_swan", {}),
+            "boundary_stress": funnel_results.get("boundary_stress", {})
         }), 200
     except Exception as e:
         print(f"🔥 Error occurred: {str(e)}", flush=True)
@@ -362,7 +363,8 @@ def re_synthesize():
             "equilibrium": funnel_results.get("equilibrium", {}),
             "temporal": funnel_results.get("temporal", {}),
             "register_drift": funnel_results.get("register_drift", {}),
-            "black_swan": funnel_results.get("black_swan", {})
+            "black_swan": funnel_results.get("black_swan", {}),
+            "boundary_stress": funnel_results.get("boundary_stress", {})
         }), 200
     except Exception as e:
         print(f"🔥 Error during re-synthesis: {str(e)}", flush=True)
