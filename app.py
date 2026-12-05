@@ -1033,6 +1033,108 @@ def format_essay_brief():
         print(f"🔥 Essay brief formatting error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
+@app.route('/share-package', methods=['POST', 'OPTIONS'])
+def share_package():
+    """
+    Shareable Permalink & Social Metadata Packager: constructs canonical /results and
+    /og-image URLs, a plain-text scholarly citation, and social share copy for any triad
+    (zero extra LLM calls).
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        variables = [str(v).strip() for v in (data.get('variables') or []) if str(v).strip()]
+        if len(variables) < 3:
+            variables = [
+                (data.get('w1') or '').strip(),
+                (data.get('w2') or '').strip(),
+                (data.get('w3') or '').strip(),
+            ]
+        if not all(variables[:3]):
+            return jsonify({"error": "Three triad concepts are required."}), 400
+
+        w1, w2, w3 = variables[:3]
+        tier_3 = (data.get('summary_3') or data.get('tier_3') or '').strip()
+        operators = data.get('operators') or {}
+        primary_op = (operators.get('primary') or data.get('primary_operator') or 'FORGE').strip().upper()
+        secondary_op = (operators.get('secondary') or data.get('secondary_operator') or '').strip().upper()
+        radiance_lens = (data.get('radiance_lens') or 'Mirror of Becoming').strip()
+
+        base_root = request.url_root.rstrip("/")
+        qs = urlencode({"w1": w1, "w2": w2, "w3": w3})
+        permalink = f"{base_root}/results?{qs}"
+        og_card_url = f"{base_root}/og-image?{qs}"
+
+        op_label = f"{primary_op} -> {secondary_op}" if secondary_op else primary_op
+        citation = (
+            f"Context Finder Synthesis ({op_label} | {radiance_lens}): "
+            f"[{w1} • {w2} • {w3}] — \"{tier_3}\" ({permalink})"
+            if tier_3 else
+            f"Context Finder Triangulation ({op_label}): [{w1} • {w2} • {w3}] ({permalink})"
+        )
+
+        return jsonify({
+            "triad": [w1, w2, w3],
+            "operator_vector": op_label,
+            "permalink": permalink,
+            "og_image_url": og_card_url,
+            "citation": citation,
+            "markdown_link": f"[{w1} • {w2} • {w3} ({op_label})]({permalink})"
+        }), 200
+
+    except Exception as e:
+        print(f"🔥 Share package error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route('/export-triad-json', methods=['POST', 'OPTIONS'])
+def export_triad_json():
+    """
+    Exports a complete, timestamped JSON research bundle of the active triad synthesis
+    and all structural diagnostics as a downloadable file.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        variables = [str(v).strip() for v in (data.get('variables') or []) if str(v).strip()]
+        if len(variables) < 3:
+            variables = [
+                (data.get('w1') or '').strip(),
+                (data.get('w2') or '').strip(),
+                (data.get('w3') or '').strip(),
+            ]
+        if not all(variables[:3]):
+            return jsonify({"error": "Three triad concepts are required."}), 400
+
+        w1, w2, w3 = variables[:3]
+        bundle = {
+            "schema_version": "context_finder_v1",
+            "exported_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "triad": {"w1": w1, "w2": w2, "w3": w3},
+            "payload": data
+        }
+        safe_slug = f"{w1}_{w2}_{w3}".replace(" ", "_")[:48]
+        return Response(
+            json.dumps(bundle, indent=2, ensure_ascii=False),
+            mimetype="application/json",
+            headers={"Content-Disposition": f"attachment; filename=triad_{safe_slug}.json"}
+        )
+    except Exception as e:
+        print(f"🔥 Export triad JSON error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
 # 6E. LIVE NEWS-TO-TRIAD EXTRACTOR & FREE RSS RADAR
 @app.route('/extract-triad', methods=['POST'])
 def extract_triad():
