@@ -45,6 +45,8 @@ from taxonomy_engine import (
     triangulate_axiology,
     generate_typed_trapdoors,
     find_cross_domain_isomorphism,
+    classify_epistemic_depth,
+    audit_munchhausen_graph,
 )
 
 # 2. INITIALIZE APP & LOAD API KEY
@@ -1965,6 +1967,42 @@ def isomorphism():
         primary_op = data.get("primary_operator", "FORGE")
         secondary_op = data.get("secondary_operator", "BIND")
         result = find_cross_domain_isomorphism(words, primary_operator=primary_op, secondary_operator=secondary_op)
+        return jsonify(result), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+# ==============================================================================
+# WAVE 2 — MODULE 29: EPISTEMIC DESCENT TRACKER (L0 -> L3)
+# ==============================================================================
+@app.route("/epistemic-depth", methods=["POST"])
+def epistemic_depth():
+    try:
+        data = request.get_json(silent=True) or {}
+        words = data.get("variables") or [data.get("w1", ""), data.get("w2", ""), data.get("w3", "")]
+        words = [str(w).strip() for w in words if str(w).strip()]
+        if len(words) != 3:
+            return jsonify({"error": "Provide exactly 3 concepts."}), 400
+
+        step_index = data.get("step_index", 0)
+        chain_history = data.get("chain_history", [])
+        result = classify_epistemic_depth(words, step_index=step_index, chain_history=chain_history)
+        return jsonify(result), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+# ==============================================================================
+# WAVE 2 — MODULE 32: MÜNCHHAUSEN JUSTIFICATION GRAPH
+# ==============================================================================
+@app.route("/munchhausen-audit", methods=["POST"])
+def munchhausen_audit():
+    try:
+        data = request.get_json(silent=True) or {}
+        chain = data.get("chain", [])
+        if not chain or not isinstance(chain, list):
+            return jsonify({"error": "Provide a list of triads in 'chain'."}), 400
+
+        result = audit_munchhausen_graph(chain)
         return jsonify(result), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500

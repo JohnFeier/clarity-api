@@ -1779,3 +1779,142 @@ def find_cross_domain_isomorphism(words, primary_operator="FORGE", secondary_ope
         "shared_mechanism": match["shared_mechanism"],
         "structural_mapping": match["mapping"],
     }
+    # ==============================================================================
+# WAVE 2 — MODULE 29: EPISTEMIC DESCENT TRACKER (L0 -> L3)
+# ==============================================================================
+def classify_epistemic_depth(words, step_index=0, chain_history=None):
+    """
+    Classifies a triad's epistemic depth along a 4-tier rabbit-hole descent:
+      - L0: Intuitive Premise (low tension, stable everyday framing)
+      - L1: Edge Case (elevated tension or cross-domain friction)
+      - L2: Frame Break (paradox detected, register drift, or operator inversion)
+      - L3: Open Frontier (deep recursion, multi-step descent, or Black Swan frontier)
+    """
+    w1, w2, w3 = [str(w).strip() for w in words[:3]]
+    profiles = lookup_nouns([w1, w2, w3])
+    tension = compute_triad_tension(profiles)
+    paradox = detect_triad_paradox(profiles)
+
+    t_score = tension.get("tension_score", 50)
+    has_paradox = paradox.get("has_paradox", False)
+    history = chain_history or []
+    depth_steps = max(int(step_index), len(history))
+
+    meta_tokens = {"self", "meta", "paradox", "incompleteness", "infinity", "nothingness", "reality", "consciousness", "observer", "axiom"}
+    lower_words = {w.lower() for w in [w1, w2, w3]}
+    has_meta_signal = any(tok in w for w in lower_words for tok in meta_tokens)
+
+    if depth_steps >= 3 or (has_paradox and has_meta_signal) or t_score >= 82:
+        level = "L3"
+        label = "Open Frontier"
+        diagnostic = "Everyday axioms no longer bind the triad; operating in ungrounded or self-referential territory."
+        intuition_status = "Transcended"
+    elif has_paradox or depth_steps == 2 or t_score >= 68:
+        level = "L2"
+        label = "Frame Break"
+        diagnostic = "Internal contradiction or cross-domain collision broke the initial framing."
+        intuition_status = "Broken"
+    elif depth_steps == 1 or t_score >= 52:
+        level = "L1"
+        label = "Edge Case"
+        diagnostic = "Intuitive premise holds locally, but boundary stress is surfacing anomalies."
+        intuition_status = "Strained"
+    else:
+        level = "L0"
+        label = "Intuitive Premise"
+        diagnostic = "Grounded baseline triad with cohesive domain alignment."
+        intuition_status = "Intact"
+
+    return {
+        "triad": [w1, w2, w3],
+        "depth_level": level,
+        "depth_label": label,
+        "step_index": depth_steps,
+        "intuition_status": intuition_status,
+        "tension_score": t_score,
+        "has_paradox": has_paradox,
+        "diagnostic": diagnostic,
+        "breadcrumbs": [
+            {"level": "L0", "name": "Intuitive Premise", "active": level == "L0"},
+            {"level": "L1", "name": "Edge Case", "active": level == "L1"},
+            {"level": "L2", "name": "Frame Break", "active": level == "L2"},
+            {"level": "L3", "name": "Open Frontier", "active": level == "L3"},
+        ],
+    }
+
+
+# ==============================================================================
+# WAVE 2 — MODULE 32: MÜNCHHAUSEN JUSTIFICATION GRAPH
+# ==============================================================================
+def audit_munchhausen_graph(chain):
+    """
+    Audits a sequence of triads (Münchhausen Trilemma health check) and tags
+    each step as:
+      - AXIOM: Terminal grounding anchor (dogmatic stop / foundational premise)
+      - CIRCULAR: Loop detected where an earlier concept re-enters to justify itself
+      - REGRESS: Ungrounded chain descending further without terminal stabilization
+    """
+    if not chain or not isinstance(chain, list):
+        return {"error": "Provide a non-empty list of triads."}
+
+    seen_concepts = {}
+    annotated_nodes = []
+    counts = {"AXIOM": 0, "CIRCULAR": 0, "REGRESS": 0}
+
+    for idx, raw_triad in enumerate(chain):
+        words = [str(w).strip() for w in raw_triad[:3] if str(w).strip()]
+        if len(words) != 3:
+            continue
+
+        profiles = lookup_nouns(words)
+        tension = compute_triad_tension(profiles)
+        paradox = detect_triad_paradox(profiles)
+        t_score = tension.get("tension_score", 50)
+
+        repeated_from = None
+        for w in words:
+            w_key = w.lower()
+            if w_key in seen_concepts and (idx - seen_concepts[w_key]) >= 2:
+                repeated_from = {"concept": w, "origin_step": seen_concepts[w_key] + 1}
+                break
+
+        for w in words:
+            w_key = w.lower()
+            if w_key not in seen_concepts:
+                seen_concepts[w_key] = idx
+
+        if repeated_from:
+            tag = "CIRCULAR"
+            reason = f"'{repeated_from['concept']}' re-enters from Step {repeated_from['origin_step']}, closing a self-justifying loop."
+        elif idx == 0 or (t_score < 55 and not paradox.get("has_paradox")):
+            tag = "AXIOM"
+            reason = "Low-tension foundational anchor accepted as a stabilizing premise."
+        else:
+            tag = "REGRESS"
+            reason = f"Tension ({t_score}) remains unresolved; requires an external grounding anchor."
+
+        counts[tag] += 1
+        annotated_nodes.append({
+            "step": idx + 1,
+            "triad": words,
+            "tag": tag,
+            "tension_score": t_score,
+            "reason": reason,
+        })
+
+    total = len(annotated_nodes)
+    if counts["CIRCULAR"] > 0 and counts["REGRESS"] > 0:
+        trilemma_verdict = "Tangled Trilemma (Both Circularity and Infinite Regress Active)"
+    elif counts["CIRCULAR"] > 0:
+        trilemma_verdict = "Circular Coherence Loop Detected"
+    elif counts["REGRESS"] >= 2:
+        trilemma_verdict = "Unbounded Epistemic Regress (Needs Axiom Anchor)"
+    else:
+        trilemma_verdict = "Axiomatically Grounded Chain"
+
+    return {
+        "total_steps": total,
+        "trilemma_verdict": trilemma_verdict,
+        "tag_counts": counts,
+        "nodes": annotated_nodes,
+    }
