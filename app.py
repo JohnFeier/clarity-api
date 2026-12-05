@@ -43,6 +43,8 @@ from taxonomy_engine import (
     compute_triad_equilibrium,
     detect_black_swan_fragility,
     triangulate_axiology,
+    generate_typed_trapdoors,
+    find_cross_domain_isomorphism,
 )
 
 # 2. INITIALIZE APP & LOAD API KEY
@@ -1928,6 +1930,44 @@ def api_get_stream_chains():
     )
     return jsonify({"chains": sorted_chains[:30], "uid": uid}), 200
 
+# ==============================================================================
+# WAVE 2 — MODULE 28: TYPED "TRAPDOOR" NAVIGATION
+# ==============================================================================
+@app.route("/trapdoors", methods=["POST"])
+def trapdoors():
+    try:
+        data = request.get_json(silent=True) or {}
+        words = data.get("variables") or [data.get("w1", ""), data.get("w2", ""), data.get("w3", "")]
+        words = [str(w).strip() for w in words if str(w).strip()]
+        if len(words) != 3:
+            return jsonify({"error": "Provide exactly 3 concepts."}), 400
+
+        primary_op = data.get("primary_operator", "FORGE")
+        secondary_op = data.get("secondary_operator", "BIND")
+        result = generate_typed_trapdoors(words, primary_operator=primary_op, secondary_operator=secondary_op)
+        return jsonify(result), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+# ==============================================================================
+# WAVE 2 — MODULE 30: CROSS-DOMAIN ISOMORPHISM ENGINE
+# ==============================================================================
+@app.route("/isomorphism", methods=["POST"])
+def isomorphism():
+    try:
+        data = request.get_json(silent=True) or {}
+        words = data.get("variables") or [data.get("w1", ""), data.get("w2", ""), data.get("w3", "")]
+        words = [str(w).strip() for w in words if str(w).strip()]
+        if len(words) != 3:
+            return jsonify({"error": "Provide exactly 3 concepts."}), 400
+
+        primary_op = data.get("primary_operator", "FORGE")
+        secondary_op = data.get("secondary_operator", "BIND")
+        result = find_cross_domain_isomorphism(words, primary_operator=primary_op, secondary_operator=secondary_op)
+        return jsonify(result), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 # 8. START THE SERVER
 if __name__ == "__main__":
