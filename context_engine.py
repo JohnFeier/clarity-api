@@ -11,6 +11,7 @@ from taxonomy_engine import (
     detect_register_drift,
     detect_black_swan_fragility,
     analyze_boundary_stress,
+    triangulate_axiology,
 )
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
@@ -613,6 +614,10 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         focal_star=active_focal,
         tension_data=tension_data
     )
+    axiology_data = triangulate_axiology(
+        profiles,
+        primary_operator=primary_op
+    )
     return {
         "tier_1": {
             "ab": ab,
@@ -640,5 +645,6 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         "temporal": temporal_data,
         "register_drift": register_data,
         "black_swan": black_swan_data,
-        "boundary_stress": boundary_data
+        "boundary_stress": boundary_data,
+        "axiology": axiology_data
     }

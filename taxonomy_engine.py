@@ -1388,3 +1388,81 @@ def audit_stream_chain_identity(triad_sequence):
         "theseus_turnover_step": theseus_step,
         "steps": step_audits
     }   
+
+DOMAIN_VALUE_POLES = {
+    "Economics": "Efficiency & Allocation",
+    "Finance": "Efficiency & Allocation",
+    "Technology": "Optimization & Capability",
+    "Science": "Empirical Truth & Precision",
+    "Governance": "Order & Legitimacy",
+    "Law": "Justice & Procedural Fairness",
+    "Politics": "Power & Collective Agency",
+    "Culture": "Meaning & Shared Identity",
+    "Religion": "Sacredness & Transcendence",
+    "Spirituality": "Sacredness & Transcendence",
+    "Ethics": "Moral Duty & Good",
+    "Psychology": "Inner Autonomy & Flourishing",
+    "Emotion": "Empathy & Lived Resonance",
+    "Nature": "Ecological Stewardship",
+    "Ecology": "Ecological Stewardship",
+    "Art": "Aesthetic Expression",
+    "History": "Continuity & Memory",
+    "Society": "Solidarity & Belonging",
+}
+
+OPERATOR_AXIOLOGY_STANCE = {
+    "FORGE": "Constructive Pluralism (synthesizes competing goods into a new norm)",
+    "ERODE": "Critical Deconstruction (exposes hidden costs inside inherited values)",
+    "BIND": "Communitarian Integration (subordinates isolated claims to mutual obligation)",
+    "COLLIDE": "Tragic Value Conflict (forces an irreducible choice between rival goods)",
+    "TRANSMIT": "Universalizing Diffusion (extends local value claims across wider spheres)",
+    "CONTAIN": "Deontological Boundary (protects core dignity against instrumental overreach)",
+    "METABOLIZE": "Pragmatic Evolution (re-interprets legacy values to fit new realities)",
+    "ENDURE": "Virtue Conservation (preserves foundational anchors across shifting regimes)"
+}
+
+
+def triangulate_axiology(profiles, primary_operator="FORGE"):
+    """
+    Axiology & Value-System Triangulator: maps the triad's 31-domain Kumu coordinates
+    and primary Vertical Operator onto competing ethical/value poles to reveal the
+    underlying normative tension (zero extra LLM calls).
+    """
+    p_op = (primary_operator or "FORGE").strip().upper()
+    stance = OPERATOR_AXIOLOGY_STANCE.get(p_op, OPERATOR_AXIOLOGY_STANCE["FORGE"])
+
+    concept_values = []
+    distinct_poles = []
+    for p in (profiles or [])[:3]:
+        noun = p["noun"]
+        doms = p.get("domains", [])
+        mapped_pole = "General Human Flourishing"
+        for d in doms:
+            if d in DOMAIN_VALUE_POLES:
+                mapped_pole = DOMAIN_VALUE_POLES[d]
+                break
+        if mapped_pole not in distinct_poles:
+            distinct_poles.append(mapped_pole)
+        concept_values.append({
+            "noun": noun,
+            "domains": doms,
+            "value_pole": mapped_pole
+        })
+
+    if len(distinct_poles) >= 3:
+        conflict_axis = f"{distinct_poles[0]}  ⇄  {distinct_poles[1]}  ⇄  {distinct_poles[2]}"
+        tension_level = "Tri-Polar Value Tradeoff"
+    elif len(distinct_poles) == 2:
+        conflict_axis = f"{distinct_poles[0]}  ⇄  {distinct_poles[1]}"
+        tension_level = "Dual-Pole Ethical Tension"
+    else:
+        conflict_axis = distinct_poles[0] if distinct_poles else "Unified Value Frame"
+        tension_level = "Mono-Axiological Alignment"
+
+    return {
+        "tension_level": tension_level,
+        "conflict_axis": conflict_axis,
+        "operator_stance": stance,
+        "distinct_value_poles": distinct_poles,
+        "concept_values": concept_values
+    }    
