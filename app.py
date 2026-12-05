@@ -1468,6 +1468,93 @@ def bilingual_bridge():
         print(f"🔥 Bilingual bridge error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
+@app.route('/api/system-status', methods=['GET'])
+def api_system_status():
+    """
+    Module 27 — System Health, Telemetry & 27-Module Capability Manifest:
+    reports live integration readiness, ledger/taxonomy coverage metrics,
+    and active API routes across Tiers 1–5 (zero extra LLM calls).
+    """
+    try:
+        constellation = build_semantic_constellation(limit_nodes=5, limit_edges=5)
+        firestore_ready = globals().get("db") is not None
+
+        integrations = {
+            "openai_configured": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
+            "pillow_card_renderer": bool(PIL_AVAILABLE),
+            "firebase_firestore": firestore_ready,
+            "sheets_webhook_configured": bool(os.environ.get("SHEETS_WEBHOOK_URL", "").strip()),
+            "bluesky_atproto_configured": bool(
+                os.environ.get("BLUESKY_HANDLE", "").strip()
+                and os.environ.get("BLUESKY_APP_PASSWORD", "").strip()
+            ),
+        }
+
+        telemetry = {
+            "total_runs_indexed": constellation.get("total_runs_indexed", 0),
+            "unique_concepts_seen": constellation.get("unique_concepts_seen", 0),
+            "visited_domain_count": constellation.get("visited_domain_count", 0),
+            "total_domain_count": constellation.get("total_domain_count", 31),
+        }
+
+        manifest = {
+            "tier_1_core_and_operators": [
+                "/process",
+                "/re-synthesize",
+                "/suggest-neighbors",
+                "/bridge-catalysts",
+                "/solve-third-corner",
+                "/bisect-edge",
+            ],
+            "tier_2_structural_lenses": [
+                "tension",
+                "paradox",
+                "equilibrium",
+                "temporal",
+                "register_drift",
+                "black_swan",
+                "boundary_stress",
+            ],
+            "tier_3_graph_and_epistemology": [
+                "/api/constellation",
+                "/audit-chain-identity",
+                "axiology",
+                "turing_mirror",
+            ],
+            "tier_4_radiance_visuals": [
+                "/generate-image",
+                "/radiance-matrix",
+                "/radiance-alt-text",
+                "/radiance-card",
+                "/og-image",
+            ],
+            "tier_5_publishing_and_export": [
+                "/bluesky-reply",
+                "/bluesky-reply-variants",
+                "/bluesky-thread",
+                "/publish-bluesky",
+                "/format-essay-brief",
+                "/share-package",
+                "/export-triad-json",
+                "/batch-triads",
+                "/bilingual-bridge",
+                "/api/system-status",
+            ],
+        }
+
+        return jsonify({
+            "status": "operational",
+            "roadmap_version": "27/27 Modules Complete",
+            "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "integrations": integrations,
+            "telemetry": telemetry,
+            "capabilities": manifest,
+        }), 200
+
+    except Exception as e:
+        print(f"🔥 System status error: {str(e)}", flush=True)
+        return jsonify({"status": "degraded", "error": str(e)}), 500
+
 # 6E. LIVE NEWS-TO-TRIAD EXTRACTOR & FREE RSS RADAR
 @app.route('/extract-triad', methods=['POST'])
 def extract_triad():
