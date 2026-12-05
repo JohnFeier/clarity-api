@@ -1466,3 +1466,75 @@ def triangulate_axiology(profiles, primary_operator="FORGE"):
         "distinct_value_poles": distinct_poles,
         "concept_values": concept_values
     }    
+
+SYMBOLIC_ABSTRACT_DOMAINS = {
+    "Technology", "Science", "Mathematics", "Logic", "Language",
+    "Economics", "Finance", "Law", "Governance", "Systems"
+}
+EMBODIED_LIVED_DOMAINS = {
+    "Body", "Emotion", "Nature", "Ecology", "Family",
+    "Ritual", "Art", "Mythology", "Spirituality", "Experience"
+}
+
+
+def evaluate_epistemic_turing_mirror(profiles, funnel_mode="triangulation", primary_operator="FORGE"):
+    """
+    Epistemic Turing Mirror: measures the balance between formal/symbolic abstraction
+    and embodied/lived-experience grounding across the triad, scoring epistemic originality
+    and whether the synthesis escapes purely algorithmic cliché (zero extra LLM calls).
+    """
+    p_op = (primary_operator or "FORGE").strip().upper()
+    symbolic_hits = 0
+    embodied_hits = 0
+    novel_candidates = 0
+    unique_domains = set()
+
+    for p in (profiles or [])[:3]:
+        doms = set(p.get("domains", []))
+        unique_domains.update(doms)
+        if doms & SYMBOLIC_ABSTRACT_DOMAINS:
+            symbolic_hits += 1
+        if doms & EMBODIED_LIVED_DOMAINS:
+            embodied_hits += 1
+        if p.get("source") == "dynamic_candidate":
+            novel_candidates += 1
+
+    # Originality rises when concepts bridge orthogonal domains, introduce out-of-map terms,
+    # or blend symbolic and embodied registers
+    originality_score = 45 + (len(unique_domains) * 9) + (novel_candidates * 8)
+    if symbolic_hits > 0 and embodied_hits > 0:
+        originality_score += 12
+    originality_score = max(20, min(98, originality_score))
+
+    if symbolic_hits > 0 and embodied_hits > 0:
+        epistemic_mode = "Embodied-Symbolic Bridge"
+        mirror_verdict = (
+            "Combines formal structural abstraction with lived human texture—resistant to "
+            "surface-level statistical paraphrase."
+        )
+    elif symbolic_hits >= 2 and embodied_hits == 0:
+        epistemic_mode = "Purely Symbolic / Chinese-Room Risk"
+        mirror_verdict = (
+            "Operates entirely inside formal/institutional syntax; ground the synthesis in a "
+            "concrete human stake to avoid sterile abstraction."
+        )
+    elif embodied_hits >= 2 and symbolic_hits == 0:
+        epistemic_mode = "Deeply Embodied / Phenomenological"
+        mirror_verdict = (
+            "Rooted directly in lived human experience; pairing with a structural anchor sharpens "
+            "its explanatory leverage."
+        )
+    else:
+        epistemic_mode = "Balanced Epistemic Frame"
+        mirror_verdict = (
+            f"Operates in {funnel_mode} mode under {p_op} with balanced conceptual distance."
+        )
+
+    return {
+        "epistemic_mode": epistemic_mode,
+        "originality_score": originality_score,
+        "symbolic_count": symbolic_hits,
+        "embodied_count": embodied_hits,
+        "out_of_taxonomy_terms": novel_candidates,
+        "mirror_verdict": mirror_verdict
+    }    

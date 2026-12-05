@@ -12,6 +12,7 @@ from taxonomy_engine import (
     detect_black_swan_fragility,
     analyze_boundary_stress,
     triangulate_axiology,
+    evaluate_epistemic_turing_mirror,
 )
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
@@ -618,6 +619,11 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         profiles,
         primary_operator=primary_op
     )
+    turing_mirror_data = evaluate_epistemic_turing_mirror(
+        profiles,
+        funnel_mode=funnel_mode,
+        primary_operator=primary_op
+    )
     return {
         "tier_1": {
             "ab": ab,
@@ -646,5 +652,6 @@ def run_clarity_funnel(noun1, noun2=None, noun3=None, lens="standard", bilingual
         "register_drift": register_data,
         "black_swan": black_swan_data,
         "boundary_stress": boundary_data,
-        "axiology": axiology_data
+        "axiology": axiology_data,
+        "turing_mirror": turing_mirror_data
     }

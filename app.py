@@ -292,7 +292,8 @@ def process():
             "register_drift": funnel_results.get("register_drift", {}),
             "black_swan": funnel_results.get("black_swan", {}),
             "boundary_stress": funnel_results.get("boundary_stress", {}),
-            "axiology": funnel_results.get("axiology", {})
+            "axiology": funnel_results.get("axiology", {}),
+            "turing_mirror": funnel_results.get("turing_mirror", {})
         }), 200
     except Exception as e:
         print(f"🔥 Error occurred: {str(e)}", flush=True)
@@ -368,7 +369,8 @@ def re_synthesize():
             "register_drift": funnel_results.get("register_drift", {}),
             "black_swan": funnel_results.get("black_swan", {}),
             "boundary_stress": funnel_results.get("boundary_stress", {}),
-            "axiology": funnel_results.get("axiology", {})
+            "axiology": funnel_results.get("axiology", {}),
+            "turing_mirror": funnel_results.get("turing_mirror", {})
         }), 200
     except Exception as e:
         print(f"🔥 Error during re-synthesis: {str(e)}", flush=True)
