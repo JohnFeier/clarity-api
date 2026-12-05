@@ -81,6 +81,149 @@
     .stream-chip:hover{background:rgba(0,128,128,.12)}
     .stream-chain-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px dashed rgba(0,128,128,.22)}
     .stream-save-status{font-size:.82rem;font-weight:600;color:#004d4d}
+    /* === WAVE 2: EPISTEMIC LAB & PARADOX SANDBOX === */
+    .w2-lab-card {
+      border: 1px solid rgba(0, 95, 95, 0.25);
+      background: linear-gradient(180deg, rgba(255, 222, 173, 0.28) 0%, rgba(255, 255, 255, 0.92) 100%);
+    }
+    .w2-depth-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 10px 0 6px;
+    }
+    .w2-depth-step {
+      flex: 1 1 110px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      background: rgba(0, 95, 95, 0.08);
+      color: #004d4d;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .w2-depth-step.active {
+      background: #005f5f;
+      color: #ffdead;
+      border-color: #003d3d;
+      box-shadow: 0 2px 6px rgba(0, 95, 95, 0.25);
+    }
+    .w2-diagnostic {
+      font-size: 0.85rem;
+      color: #004d4d;
+      font-style: italic;
+      margin-bottom: 14px;
+    }
+    .w2-section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #005f5f;
+      margin: 14px 0 8px;
+    }
+    .w2-trapdoor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .w2-trapdoor-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 95, 95, 0.25);
+      background: #ffffff;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .w2-trapdoor-btn:hover {
+      transform: translateY(-2px);
+      border-color: #005f5f;
+      box-shadow: 0 4px 10px rgba(0, 95, 95, 0.15);
+    }
+    .w2-td-type {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 95, 95, 0.12);
+      color: #005f5f;
+      margin-bottom: 4px;
+    }
+    .w2-td-triad {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #102a2a;
+      margin-bottom: 3px;
+    }
+    .w2-td-reason {
+      font-size: 0.76rem;
+      color: #3d5a5a;
+      line-height: 1.35;
+    }
+    .w2-iso-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(0, 95, 95, 0.06);
+      border-left: 4px solid #005f5f;
+      font-size: 0.88rem;
+      color: #102a2a;
+    }
+    .w2-sandbox-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 95, 95, 0.22);
+    }
+    .w2-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 10px 0;
+    }
+    .w2-slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #005f5f;
+      cursor: pointer;
+    }
+    .w2-metrics-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+    .w2-metric-pill {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 222, 173, 0.45);
+      color: #004d4d;
+      font-weight: 600;
+    }
+    .w2-munch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .w2-munch-node {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(0, 95, 95, 0.16);
+      font-size: 0.82rem;
+    }
+    .w2-tag-AXIOM { background: #d1fae5; color: #065f46; padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.72rem; }
+    .w2-tag-CIRCULAR { background: #fef3c7; color: #92400e; padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.72rem; }
+    .w2-tag-REGRESS { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.72rem; }
   </style>
 </head>
 <body class="inner-page-body">
@@ -207,7 +350,53 @@
       <div id="wave-bilingual-text"></div>
     </div>
   </div>
+<!-- WAVE 2: EPISTEMIC LAB & PARADOX SANDBOX (M28-M32) -->
+  <div id="wave2-lab-card" class="results-card w2-lab-card" style="display:none;">
+    <h2 class="stage-heading">
+      Clarity • Epistemic Lab &amp; Paradox Sandbox
+      <span id="w2-depth-badge" class="lens-pill-badge" style="display:inline-block;">L0 • Intuitive Premise</span>
+    </h2>
 
+    <!-- M29: Epistemic Descent Tracker (L0 -> L3) -->
+    <div id="w2-depth-bar" class="w2-depth-bar"></div>
+    <div id="w2-depth-diagnostic" class="w2-diagnostic"></div>
+
+    <!-- M28: Typed Trapdoor Navigation -->
+    <div class="w2-section-label">Typed Trapdoors • Click Any Corner to Descend</div>
+    <div id="w2-trapdoor-grid" class="w2-trapdoor-grid"></div>
+
+    <!-- M30: Cross-Domain Isomorphism -->
+    <div class="w2-section-label">Cross-Domain Structural Twin</div>
+    <div id="w2-iso-box" class="w2-iso-box"></div>
+
+    <!-- M31: Boundary Dissolution Micro-Sandbox Slider -->
+    <div class="w2-sandbox-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <strong id="w2-sb-title" style="color:#005f5f;font-size:0.95rem;">Boundary Dissolution Sandbox</strong>
+        <span id="w2-sb-phase" class="w2-metric-pill">Loading phase...</span>
+      </div>
+      <div id="w2-sb-label" style="font-size:0.82rem;color:#3d5a5a;margin-top:4px;">Boundary Parameter (%)</div>
+      <div class="w2-slider-row">
+        <span id="w2-sb-left" style="font-size:0.76rem;color:#004d4d;max-width:110px;">0%</span>
+        <input type="range" id="w2-sb-slider" min="0" max="100" value="50" />
+        <span id="w2-sb-right" style="font-size:0.76rem;color:#004d4d;max-width:110px;text-align:right;">100%</span>
+      </div>
+      <div class="w2-metrics-row">
+        <span class="w2-metric-pill">Slider: <strong id="w2-sb-pct">50%</strong></span>
+        <span class="w2-metric-pill">Identity Retention: <strong id="w2-sb-id">50%</strong></span>
+        <span class="w2-metric-pill">Emergence: <strong id="w2-sb-em">50%</strong></span>
+        <span class="w2-metric-pill">Ambiguity: <strong id="w2-sb-amb">100%</strong></span>
+        <button type="button" id="w2-sb-lock-btn" class="secondary-button" style="padding:4px 10px;font-size:0.78rem;">Draw the Line</button>
+      </div>
+    </div>
+
+    <!-- M32: Münchhausen Justification Graph -->
+    <div class="w2-section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Münchhausen Justification Audit</span>
+      <span id="w2-munch-verdict" style="font-size:0.76rem;font-weight:600;color:#004d4d;"></span>
+    </div>
+    <div id="w2-munch-list" class="w2-munch-list"></div>
+  </div>
   <div class="results-card" style="text-align:center;">
     <h2 class="stage-heading" style="text-align:left;">
       Radiance • Poetic &amp; Visual Interpretation
@@ -954,6 +1143,163 @@
           loader.style.display = 'none';
         }
       });
+    // =========================================================================
+      // WAVE 2 CONTROLLER: M28 Trapdoors, M29 Depth, M30 Iso, M31 Slider, M32 Audit
+      // =========================================================================
+      if (w1 && w2 && w3) {
+        const labCard = document.getElementById("wave2-lab-card");
+        if (labCard) labCard.style.display = "block";
+
+        const activePrimaryOp = localStorage.getItem("primary_operator") || "FORGE";
+        let currentChainTriads = [[w1, w2, w3]];
+        try {
+          const savedChain = JSON.parse(sessionStorage.getItem("cf_stream_chain") || "[]");
+          if (Array.isArray(savedChain) && savedChain.length > 0) {
+            currentChainTriads = savedChain.map(item => item.words || [w1, w2, w3]);
+          }
+        } catch {}
+
+        // 1. M29: Epistemic Descent Tracker (L0 -> L3)
+        fetch("/epistemic-depth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            variables: [w1, w2, w3],
+            step_index: Math.max(0, currentChainTriads.length - 1),
+            chain_history: currentChainTriads
+          })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            if (!d) return;
+            document.getElementById("w2-depth-badge").textContent = `${d.depth_level} • ${d.depth_label}`;
+            document.getElementById("w2-depth-diagnostic").textContent = d.diagnostic || "";
+            const bar = document.getElementById("w2-depth-bar");
+            bar.innerHTML = (d.breadcrumbs || []).map(b =>
+              `<div class="w2-depth-step ${b.active ? "active" : ""}">${b.level}: ${b.name}</div>`
+            ).join("");
+          })
+          .catch(() => {});
+
+        // 2. M28: Typed Trapdoor Navigation
+        fetch("/trapdoors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            variables: [w1, w2, w3],
+            primary_operator: activePrimaryOp
+          })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            if (!d || !Array.isArray(d.trapdoors)) return;
+            const grid = document.getElementById("w2-trapdoor-grid");
+            grid.innerHTML = d.trapdoors.map(td => {
+              const tWords = td.next_triad || [w1, w2, w3];
+              const safeLabel = tWords.map(x => String(x).replace(/</g, "&lt;")).join(" • ");
+              return `
+                <button type="button" class="w2-trapdoor-btn" data-w1="${tWords[0]}" data-w2="${tWords[1]}" data-w3="${tWords[2]}">
+                  <span class="w2-td-type">${td.type || "TRAPDOOR"}</span>
+                  <div class="w2-td-triad">${safeLabel}</div>
+                  <div class="w2-td-reason">${(td.rationale || "").replace(/</g, "&lt;")}</div>
+                </button>`;
+            }).join("");
+
+            grid.querySelectorAll(".w2-trapdoor-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                const nextQ = new URLSearchParams({
+                  w1: btn.dataset.w1,
+                  w2: btn.dataset.w2,
+                  w3: btn.dataset.w3
+                }).toString();
+                window.location.href = `/results?${nextQ}`;
+              });
+            });
+          })
+          .catch(() => {});
+
+        // 3. M30: Cross-Domain Isomorphism
+        fetch("/isomorphism", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            variables: [w1, w2, w3],
+            primary_operator: activePrimaryOp
+          })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            if (!d) return;
+            const twin = Array.isArray(d.isomorphic_triad) ? d.isomorphic_triad.join(" • ") : "";
+            document.getElementById("w2-iso-box").innerHTML = `
+              <strong>${d.isomorphic_domain || "Structural Twin"}:</strong> ${twin}<br/>
+              <span style="font-size:0.82rem;color:#3d5a5a;">${d.shared_mechanism || ""} — ${d.structural_mapping || ""}</span>
+            `;
+          })
+          .catch(() => {});
+
+        // 4. M31: Boundary Dissolution Micro-Sandbox Slider
+        const sbSlider = document.getElementById("w2-sb-slider");
+        let sbTimer = null;
+
+        async function updateBoundarySandbox(pctVal) {
+          try {
+            const r = await fetch("/boundary-sandbox", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                variables: [w1, w2, w3],
+                parameter_pct: Number(pctVal)
+              })
+            });
+            if (!r.ok) return;
+            const d = await r.json();
+            document.getElementById("w2-sb-title").textContent = d.title || "Boundary Dissolution Sandbox";
+            document.getElementById("w2-sb-label").textContent = d.slider_label || "Boundary Parameter (%)";
+            document.getElementById("w2-sb-left").textContent = d.left_anchor || "0%";
+            document.getElementById("w2-sb-right").textContent = d.right_anchor || "100%";
+            document.getElementById("w2-sb-phase").textContent = d.phase_state || "";
+            document.getElementById("w2-sb-pct").textContent = `${d.parameter_pct}%`;
+            document.getElementById("w2-sb-id").textContent = `${d.identity_retention}%`;
+            document.getElementById("w2-sb-em").textContent = `${d.emergence}%`;
+            document.getElementById("w2-sb-amb").textContent = `${d.boundary_ambiguity}%`;
+          } catch {}
+        }
+
+        updateBoundarySandbox(50);
+        sbSlider?.addEventListener("input", (e) => {
+          document.getElementById("w2-sb-pct").textContent = `${e.target.value}%`;
+          clearTimeout(sbTimer);
+          sbTimer = setTimeout(() => updateBoundarySandbox(e.target.value), 140);
+        });
+
+        document.getElementById("w2-sb-lock-btn")?.addEventListener("click", function() {
+          this.textContent = `Line Drawn at ${sbSlider.value}%!`;
+          setTimeout(() => { this.textContent = "Draw the Line"; }, 2200);
+        });
+
+        // 5. M32: Münchhausen Justification Graph
+        fetch("/munchhausen-audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chain: currentChainTriads })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            if (!d || !Array.isArray(d.nodes)) return;
+            document.getElementById("w2-munch-verdict").textContent = d.trilemma_verdict || "";
+            document.getElementById("w2-munch-list").innerHTML = d.nodes.map(n => `
+              <div class="w2-munch-node">
+                <div>
+                  <strong>Step ${n.step}:</strong> ${(n.triad || []).join(" • ")}
+                  <div style="font-size:0.75rem;color:#3d5a5a;">${n.reason || ""}</div>
+                </div>
+                <span class="w2-tag-${n.tag}">${n.tag}</span>
+              </div>
+            `).join("");
+          })
+          .catch(() => {});
+      }
     });
   </script>
   <script type="module">
