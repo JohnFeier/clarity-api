@@ -226,6 +226,129 @@ def og_image():
     resp.headers["Cache-Control"] = "public, max-age=3600"
     return resp
 
+@app.route("/radiance-card")
+def radiance_card():
+    """
+    Renders a 1080x1350 (4:5 portrait) deep-teal, gold, and Navajo-white typography card
+    featuring the triad, vertical operator vector, Tier 3 synthesis, and optional Haiku.
+    """
+    if not PIL_AVAILABLE:
+        return jsonify({"error": "Pillow is not installed"}), 501
+
+    w1 = (request.args.get("w1") or "").strip()
+    w2 = (request.args.get("w2") or "").strip()
+    w3 = (request.args.get("w3") or "").strip()
+    custom_synth = (request.args.get("synthesis") or "").strip()
+    custom_haiku = (request.args.get("haiku") or "").strip()
+    custom_op = (request.args.get("operator") or "").strip()
+    custom_lens = (request.args.get("lens") or "").strip()
+
+    op_badge = custom_op or "CLARITY & RADIANCE ENGINE"
+    lens_label = custom_lens or "Mirror of Becoming"
+    triad_line = "Context Finder"
+    synth_text = "Triangulate any three concepts through a 31-domain semantic taxonomy and 8 structural operators."
+
+    if w1 and w2 and w3:
+        triad_line = f"{w1}  •  {w2}  •  {w3}"
+        match = _lookup_triad_record(w1, w2, w3)
+        if match:
+            p_op = match.get("primary_operator", "FORGE")
+            s_op = match.get("secondary_operator", "")
+            if not custom_op:
+                op_badge = f"{p_op}  →  {s_op}" if s_op else f"OPERATOR: {p_op}"
+            if not custom_lens:
+                lens_label = get_signature_for_operator(p_op)["name"]
+            if not custom_synth and match.get("tier_3"):
+                synth_text = match["tier_3"]
+        else:
+            if not custom_op:
+                op_badge = "TRIADIC SYNTHESIS"
+            if not custom_synth:
+                synth_text = (
+                    f"Pairwise intersections, converging tension, and core synthesis "
+                    f"across {w1}, {w2}, and {w3}."
+                )
+
+    if custom_synth:
+        synth_text = custom_synth
+
+    # Render 1080x1350 (4:5 Portrait) Card
+    W, H = 1080, 1350
+    img = Image.new("RGB", (W, H), color=(0, 77, 77))  # #004d4d deep teal
+    draw = ImageDraw.Draw(img)
+
+    # Double editorial gold & teal border
+    draw.rectangle([28, 28, W - 28, H - 28], outline=(212, 175, 55), width=4)
+    draw.rectangle([44, 44, W - 44, H - 44], outline=(0, 115, 115), width=2)
+
+    font_badge = _load_pil_font(22, bold=True)
+    font_lens = _load_pil_font(22, bold=False)
+    font_triad = _load_pil_font(48, bold=True)
+    font_body = _load_pil_font(31, bold=False)
+    font_haiku = _load_pil_font(28, bold=False)
+    font_footer = _load_pil_font(21, bold=True)
+
+    # Top Operator Pill
+    badge_text = op_badge.upper()
+    bbox = draw.textbbox((0, 0), badge_text, font=font_badge)
+    bw = bbox[2] - bbox[0]
+    draw.rounded_rectangle([76, 82, 76 + bw + 40, 132], radius=20, fill=(0, 56, 56), outline=(212, 175, 55), width=2)
+    draw.text((96, 94), badge_text, fill=(212, 175, 55), font=font_badge)
+
+    # Radiant Lens Subtitle
+    draw.text((78, 152), f"Radiance Lens: {lens_label}", fill=(195, 224, 224), font=font_lens)
+
+    # Triad Headline (auto-scaled)
+    if len(triad_line) > 36:
+        font_triad = _load_pil_font(36, bold=True)
+    elif len(triad_line) > 26:
+        font_triad = _load_pil_font(42, bold=True)
+    draw.text((76, 206), triad_line, fill=(255, 222, 173), font=font_triad)  # #ffdead Navajo white
+
+    # Gold Divider Line
+    draw.line([(76, 286), (W - 76, 286)], fill=(212, 175, 55), width=3)
+
+    # Core Synthesis Block
+    quoted = f"“{synth_text.strip()}”"
+    wrapped_lines = textwrap.wrap(quoted, width=48)[:11]
+    if len(wrapped_lines) == 11 and not wrapped_lines[-1].endswith("”"):
+        wrapped_lines[-1] = wrapped_lines[-1].rstrip(".,; ") + "...”"
+
+    y_cursor = 328
+    for line in wrapped_lines:
+        draw.text((76, y_cursor), line, fill=(248, 244, 236), font=font_body)
+        y_cursor += 50
+
+    # Optional Haiku Stanza Panel
+    if custom_haiku:
+        haiku_lines = [ln.strip() for ln in custom_haiku.splitlines() if ln.strip()][:3]
+        if haiku_lines:
+            box_top = max(y_cursor + 34, 920)
+            box_bottom = min(box_top + 210, H - 130)
+            draw.rounded_rectangle(
+                [76, box_top, W - 76, box_bottom],
+                radius=16,
+                fill=(0, 62, 62),
+                outline=(212, 175, 55),
+                width=2
+            )
+            hy = box_top + 28
+            for hline in haiku_lines:
+                draw.text((104, hy), hline[:58], fill=(255, 222, 173), font=font_haiku)
+                hy += 48
+
+    # Footer Bar
+    draw.line([(76, H - 96), (W - 76, H - 96)], fill=(0, 115, 115), width=2)
+    draw.text((76, H - 72), "Three Concepts • One Synthesis", fill=(212, 175, 55), font=font_footer)
+    draw.text((W - 430, H - 72), "contextfinder.johnfeier.com", fill=(195, 224, 224), font=font_footer)
+
+    buf = BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    buf.seek(0)
+    resp = send_file(buf, mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
 @app.route("/ledger")
 def ledger():
     return render_template("ledger.html")
