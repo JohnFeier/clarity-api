@@ -38,6 +38,11 @@ from taxonomy_engine import (
     bisect_triad_edge,
     build_semantic_constellation,
     audit_stream_chain_identity,
+    compute_triad_tension,
+    detect_triad_paradox,
+    compute_triad_equilibrium,
+    detect_black_swan_fragility,
+    triangulate_axiology,
 )
 
 # 2. INITIALIZE APP & LOAD API KEY
@@ -1256,6 +1261,134 @@ def export_triad_json():
         )
     except Exception as e:
         print(f"🔥 Export triad JSON error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/batch-triads', methods=['POST', 'OPTIONS'])
+def batch_triads():
+    """
+    Triad Batch & Comparative Matrix Synthesizer: evaluates up to 12 triads in parallel
+    through the deterministic 31-domain taxonomy, tension, paradox, equilibrium,
+    Black Swan fragility, and axiology engines (zero extra LLM calls).
+    Supports optional 'format': 'csv' for direct spreadsheet export.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        raw_triads = data.get('triads') or []
+        export_format = (data.get('format') or 'json').strip().lower()
+
+        if not isinstance(raw_triads, list) or not raw_triads:
+            return jsonify({"error": "Provide a non-empty list of triads (e.g., [['A', 'B', 'C'], ...])."}), 400
+
+        cleaned_triads = []
+        for item in raw_triads[:12]:
+            if isinstance(item, dict):
+                words = [str(item.get(k) or "").strip() for k in ("w1", "w2", "w3") if item.get(k)]
+            elif isinstance(item, (list, tuple)):
+                words = [str(w).strip() for w in item if str(w).strip()]
+            else:
+                words = []
+            if len(words) >= 3:
+                cleaned_triads.append(words[:3])
+
+        if not cleaned_triads:
+            return jsonify({"error": "Each triad must contain 3 non-empty concepts."}), 400
+
+        rows = []
+        op_tally = {}
+        concept_tally = {}
+
+        for idx, words in enumerate(cleaned_triads, start=1):
+            profiles = lookup_nouns(words, log_missing=False)
+            tension = compute_triad_tension(profiles)
+            paradox = detect_triad_paradox(profiles)
+            equilibrium = compute_triad_equilibrium(profiles, focal_star=words[0])
+
+            # Infer primary operator deterministically from tension + paradox profile
+            t_score = tension.get("tension_score", 50)
+            if paradox.get("has_paradox"):
+                inferred_op = "COLLIDE" if t_score >= 70 else "METABOLIZE"
+            elif t_score >= 68:
+                inferred_op = "FORGE"
+            elif t_score <= 36:
+                inferred_op = "BIND"
+            else:
+                inferred_op = "TRANSMIT"
+
+            black_swan = detect_black_swan_fragility(profiles, primary_operator=inferred_op)
+            axiology = triangulate_axiology(profiles, primary_operator=inferred_op)
+
+            op_tally[inferred_op] = op_tally.get(inferred_op, 0) + 1
+            for w in words:
+                key = w.lower()
+                concept_tally[key] = concept_tally.get(key, 0) + 1
+
+            all_domains = sorted({d for p in profiles for d in p.get("domains", [])})
+            rows.append({
+                "index": idx,
+                "triad": words,
+                "triad_label": f"{words[0]} • {words[1]} • {words[2]}",
+                "inferred_operator": inferred_op,
+                "tension_score": t_score,
+                "tension_regime": tension.get("regime", "Balanced"),
+                "has_paradox": bool(paradox.get("has_paradox")),
+                "paradox_label": paradox.get("paradox_label", "None"),
+                "equilibrium_geometry": equilibrium.get("geometry", "Symmetric Triangle"),
+                "fragility_score": black_swan.get("fragility_score", 50),
+                "axiology_axis": axiology.get("conflict_axis", ""),
+                "domain_span": len(all_domains),
+                "domains": all_domains
+            })
+
+        if export_format == "csv":
+            import csv
+            from io import StringIO
+            out = StringIO()
+            writer = csv.writer(out)
+            writer.writerow([
+                "Index", "W1", "W2", "W3", "Inferred_Operator",
+                "Tension_Score", "Paradox", "Equilibrium_Geometry",
+                "Black_Swan_Fragility", "Axiology_Axis", "Domain_Span", "Domains"
+            ])
+            for r in rows:
+                writer.writerow([
+                    r["index"], r["triad"][0], r["triad"][1], r["triad"][2],
+                    r["inferred_operator"], r["tension_score"], r["paradox_label"],
+                    r["equilibrium_geometry"], r["fragility_score"],
+                    r["axiology_axis"], r["domain_span"], "; ".join(r["domains"])
+                ])
+            return Response(
+                out.getvalue(),
+                mimetype="text/csv",
+                headers={"Content-Disposition": "attachment; filename=context_finder_batch_matrix.csv"}
+            )
+
+        highest_tension = max(rows, key=lambda r: r["tension_score"])
+        most_fragile = max(rows, key=lambda r: r["fragility_score"])
+        dominant_op = max(op_tally.items(), key=lambda x: x[1])[0]
+        recurring_concepts = sorted(
+            [{"concept": k, "count": v} for k, v in concept_tally.items() if v > 1],
+            key=lambda x: (-x["count"], x["concept"])
+        )
+
+        return jsonify({
+            "triad_count": len(rows),
+            "dominant_operator": dominant_op,
+            "operator_distribution": op_tally,
+            "highest_tension_triad": highest_tension["triad_label"],
+            "most_fragile_triad": most_fragile["triad_label"],
+            "recurring_concepts": recurring_concepts,
+            "matrix": rows
+        }), 200
+
+    except Exception as e:
+        print(f"🔥 Batch triads error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
 # 6E. LIVE NEWS-TO-TRIAD EXTRACTOR & FREE RSS RADAR
