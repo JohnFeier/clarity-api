@@ -1305,7 +1305,7 @@ def batch_triads():
         concept_tally = {}
 
         for idx, words in enumerate(cleaned_triads, start=1):
-            profiles = lookup_nouns(words, log_missing=False)
+            profiles = lookup_nouns(words)
             tension = compute_triad_tension(profiles)
             paradox = detect_triad_paradox(profiles)
             equilibrium = compute_triad_equilibrium(profiles, focal_star=words[0])
