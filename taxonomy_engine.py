@@ -1085,7 +1085,7 @@ def bisect_triad_edge(noun_a, noun_b, depth=2, limit_per_step=3):
         "path": nodes
     }
 
-    STABILIZING_OPERATORS = {"BIND", "ENDURE", "CONTAIN"}
+STABILIZING_OPERATORS = {"BIND", "ENDURE", "CONTAIN"}
 VOLATILE_DOMAINS = {
     "Chaos", "Risk", "Crisis", "Nature", "Ecology", "Technology",
     "Psychology", "Unconscious", "Mythology", "Emergence", "Evolution"
