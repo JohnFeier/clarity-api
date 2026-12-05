@@ -1300,4 +1300,91 @@ def build_semantic_constellation(limit_nodes=24, limit_edges=36):
         "unexplored_domains": unexplored_domains[:10],
         "nodes": formatted_nodes,
         "edges": ranked_edges[:limit_edges],
-    }    
+    } 
+
+def audit_stream_chain_identity(triad_sequence):
+    """
+    Chain Identity Auditor (Ship of Theseus): evaluates a chronological sequence of
+    rolling Stream Mode triads [[w1, w2, w3], ...] to measure cumulative concept replacement,
+    31-domain continuity, and the exact step where original anchor identity flips (zero LLM calls).
+    """
+    load_taxonomy()
+    cleaned_steps = []
+    for step in (triad_sequence or []):
+        if isinstance(step, dict):
+            words = [str(step.get(k) or "").strip() for k in ("w1", "w2", "w3", "noun_1", "noun_2", "noun_3") if step.get(k)]
+        elif isinstance(step, (list, tuple)):
+            words = [str(w).strip() for w in step if str(w).strip()]
+        else:
+            words = []
+        if len(words) >= 3:
+            cleaned_steps.append(words[:3])
+
+    if not cleaned_steps:
+        return {
+            "step_count": 0,
+            "identity_status": "Empty Chain",
+            "anchor_retention_pct": 100.0,
+            "domain_continuity_pct": 100.0,
+            "theseus_turnover_step": None,
+            "steps": []
+        }
+
+    def _step_domains(words):
+        doms = set()
+        for w in words:
+            k = w.lower()
+            if k in _NOUN_TO_GROUPS:
+                doms.update(_NOUN_TO_GROUPS[k])
+            else:
+                doms.update(_classify_unknown_noun(w))
+        return doms
+
+    origin_words = {w.lower() for w in cleaned_steps[0]}
+    origin_domains = _step_domains(cleaned_steps[0])
+    theseus_step = None
+    step_audits = []
+
+    for idx, words in enumerate(cleaned_steps, start=1):
+        curr_words = {w.lower() for w in words}
+        curr_domains = _step_domains(words)
+
+        retained_nouns = sorted(origin_words & curr_words)
+        noun_retention = round((len(retained_nouns) / max(1, len(origin_words))) * 100, 1)
+
+        shared_doms = sorted(origin_domains & curr_domains)
+        union_doms = origin_domains | curr_domains
+        domain_continuity = round((len(shared_doms) / max(1, len(union_doms))) * 100, 1)
+
+        if idx > 1 and len(retained_nouns) == 0 and theseus_step is None:
+            theseus_step = idx
+
+        step_audits.append({
+            "step": idx,
+            "triad": words,
+            "retained_origin_nouns": retained_nouns,
+            "anchor_retention_pct": noun_retention,
+            "domain_continuity_pct": domain_continuity,
+            "shared_origin_domains": shared_doms
+        })
+
+    final = step_audits[-1]
+    if final["anchor_retention_pct"] == 0.0 and final["domain_continuity_pct"] >= 35.0:
+        status = "Ship of Theseus (100% Concept Turnover, Domain Lineage Preserved)"
+    elif final["anchor_retention_pct"] == 0.0:
+        status = "Total Metamorphosis (New Concepts & New Domains)"
+    elif final["anchor_retention_pct"] >= 66.7:
+        status = "Anchored Variation (Core Identity Intact)"
+    else:
+        status = "Gradual Drift (Partial Anchor Continuity)"
+
+    return {
+        "step_count": len(step_audits),
+        "origin_triad": cleaned_steps[0],
+        "latest_triad": cleaned_steps[-1],
+        "identity_status": status,
+        "anchor_retention_pct": final["anchor_retention_pct"],
+        "domain_continuity_pct": final["domain_continuity_pct"],
+        "theseus_turnover_step": theseus_step,
+        "steps": step_audits
+    }   

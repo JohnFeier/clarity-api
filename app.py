@@ -35,6 +35,7 @@ from taxonomy_engine import (
     solve_missing_triad_corner,
     bisect_triad_edge,
     build_semantic_constellation,
+    audit_stream_chain_identity,
 )
 
 # 2. INITIALIZE APP & LOAD API KEY
@@ -911,7 +912,31 @@ def api_constellation():
     except Exception as e:
         print(f"🔥 Constellation graph error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
-        
+@app.route('/audit-chain-identity', methods=['POST', 'OPTIONS'])
+def audit_chain_identity():
+    """
+    Audits a chronological sequence of rolling Stream Mode triads for Ship-of-Theseus
+    concept turnover vs. 31-domain lineage continuity.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        sequence = data.get('sequence') or data.get('chain') or []
+        if not isinstance(sequence, list) or len(sequence) == 0:
+            return jsonify({"error": "A non-empty list of triads ('sequence') is required."}), 400
+
+        audit = audit_stream_chain_identity(sequence)
+        return jsonify(audit), 200
+    except Exception as e:
+        print(f"🔥 Chain identity audit error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
 # 7B. RADIANCE GALLERY PERSISTENCE
 @app.route('/api/ledger/save-radiance', methods=['POST'])
 def save_radiance_artwork():
