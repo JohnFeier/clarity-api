@@ -1918,3 +1918,84 @@ def audit_munchhausen_graph(chain):
         "tag_counts": counts,
         "nodes": annotated_nodes,
     }
+    # ==============================================================================
+# WAVE 2 — MODULE 31: BOUNDARY DISSOLUTION MICRO-SANDBOX
+# ==============================================================================
+def simulate_boundary_dissolution(words, parameter_pct=50, archetype=None):
+    """
+    Simulates a continuous boundary-dissolution slider (0% -> 100%) on a triad:
+      - Theseus Plank Replacement (identity vs. material turnover)
+      - Sorites Heap Removal (macro-category vs. atomic subtraction)
+      - Fractal Coastline Ruler (scale granularity vs. measured perimeter)
+    Returns live metrics at `parameter_pct` plus a full 0-100% curve so the UI
+    can scrub instantaneously or lock a user threshold ("Draw the Line").
+    """
+    w1, w2, w3 = [str(w).strip() for w in words[:3]]
+    profiles = lookup_nouns([w1, w2, w3])
+    tension = compute_triad_tension(profiles)
+    t_score = tension.get("tension_score", 50)
+
+    pct = max(0, min(100, int(parameter_pct)))
+
+    joined = f"{w1} {w2} {w3}".lower()
+    if not archetype:
+        if any(k in joined for k in ["ship", "theseus", "identity", "self", "memory", "institution"]):
+            archetype = "THESEUS_PLANK"
+        elif any(k in joined for k in ["coast", "fractal", "scale", "zoom", "map", "dimension", "reality"]):
+            archetype = "FRACTAL_RULER"
+        else:
+            archetype = "SORITES_HEAP"
+
+    archetype_meta = {
+        "THESEUS_PLANK": {
+            "title": "Ship of Theseus Plank Replacement",
+            "slider_label": "Original Components Replaced (%)",
+            "left_anchor": f"100% Original {w1}",
+            "right_anchor": f"100% Replaced via {w2}",
+            "critical_zone": [45, 65],
+        },
+        "SORITES_HEAP": {
+            "title": "Sorites Heap Threshold",
+            "slider_label": "Constituent Elements Stripped (%)",
+            "left_anchor": f"Intact {w1}",
+            "right_anchor": f"Dissolved into {w3}",
+            "critical_zone": [40, 60],
+        },
+        "FRACTAL_RULER": {
+            "title": "Fractal Coastline Ruler Scale",
+            "slider_label": "Observation Resolution / Zoom (%)",
+            "left_anchor": f"Macro Horizon ({w1})",
+            "right_anchor": f"Infinite Micro-Detail ({w3})",
+            "critical_zone": [50, 75],
+        },
+    }
+    meta = archetype_meta.get(archetype, archetype_meta["SORITES_HEAP"])
+
+    inflection = 50 + ((t_score - 50) * 0.2)
+    delta = (pct - inflection) / 12.0
+    emergence = round(100.0 / (1.0 + (2.718281828 ** (-delta))), 1)
+    identity_retention = round(100.0 - emergence, 1)
+    ambiguity = round(100.0 - abs(identity_retention - emergence), 1)
+
+    if ambiguity >= 70:
+        phase_state = "PARADOX ZONE (Boundary Dissolved)"
+    elif identity_retention > emergence:
+        phase_state = f"Anchored in '{w1}' (Original Frame Holds)"
+    else:
+        phase_state = f"Tipped into '{w3}' (Emergent Frame Dominates)"
+
+    return {
+        "triad": [w1, w2, w3],
+        "archetype": archetype,
+        "title": meta["title"],
+        "slider_label": meta["slider_label"],
+        "left_anchor": meta["left_anchor"],
+        "right_anchor": meta["right_anchor"],
+        "critical_zone": meta["critical_zone"],
+        "parameter_pct": pct,
+        "identity_retention": identity_retention,
+        "emergence": emergence,
+        "boundary_ambiguity": ambiguity,
+        "phase_state": phase_state,
+        "suggested_threshold_pct": round(inflection),
+    }

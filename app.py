@@ -47,6 +47,7 @@ from taxonomy_engine import (
     find_cross_domain_isomorphism,
     classify_epistemic_depth,
     audit_munchhausen_graph,
+    simulate_boundary_dissolution,
 )
 
 # 2. INITIALIZE APP & LOAD API KEY
@@ -2003,6 +2004,25 @@ def munchhausen_audit():
             return jsonify({"error": "Provide a list of triads in 'chain'."}), 400
 
         result = audit_munchhausen_graph(chain)
+        return jsonify(result), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+# ==============================================================================
+# WAVE 2 — MODULE 31: BOUNDARY DISSOLUTION MICRO-SANDBOX
+# ==============================================================================
+@app.route("/boundary-sandbox", methods=["POST"])
+def boundary_sandbox():
+    try:
+        data = request.get_json(silent=True) or {}
+        words = data.get("variables") or [data.get("w1", ""), data.get("w2", ""), data.get("w3", "")]
+        words = [str(w).strip() for w in words if str(w).strip()]
+        if len(words) != 3:
+            return jsonify({"error": "Provide exactly 3 concepts."}), 400
+
+        parameter_pct = data.get("parameter_pct", 50)
+        archetype = data.get("archetype")
+        result = simulate_boundary_dissolution(words, parameter_pct=parameter_pct, archetype=archetype)
         return jsonify(result), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
