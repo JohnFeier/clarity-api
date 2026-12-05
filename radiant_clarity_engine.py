@@ -205,14 +205,82 @@ def _translate_scene_to_english_visuals(core_synthesis, sig):
         return scene_text
 
 
-def build_radiance_image_prompt(core_synthesis, lens_name="", primary_operator=""):
+def compose_radiance_art_direction(
+    primary_operator="FORGE",
+    secondary_operator="",
+    tension_score=50,
+    equilibrium_geometry="Symmetric Triangle",
+    has_paradox=False,
+):
+    """
+    Translates the triad's structural metrics (tension, equilibrium geometry, paradox,
+    and secondary operator) into deterministic cinematographic lighting, framing, and
+    color-temperature art direction for Radiance image generation (zero extra LLM calls).
+    """
+    p_op = (primary_operator or "FORGE").strip().upper()
+    s_op = (secondary_operator or "").strip().upper()
+    tension = int(tension_score or 50)
+
+    if equilibrium_geometry == "Anchor-Dominated":
+        framing = "monumental low-angle wide shot centered on a towering primary monolith with two orbiting satellites"
+    elif equilibrium_geometry == "Polarized Axis":
+        framing = "taut two-point diagonal composition split across opposing focal poles with a luminous bridge between them"
+    else:
+        framing = "balanced equilateral triangular composition in crisp architectural symmetry"
+
+    if has_paradox or tension >= 75:
+        lighting = "high-contrast chiaroscuro rim lighting with dramatic refractive fault lines and volumetric light beams"
+    elif tension <= 38:
+        lighting = "soft diffused golden-hour ambient glow with harmonious layered translucency"
+    else:
+        lighting = "sculpted directional gallery lighting with balanced warm-cool specular highlights"
+
+    secondary_textures = {
+        "FORGE": "molten gold filament accretion",
+        "ERODE": "weathered mineral patina and drifting dust motes",
+        "BIND": "interlocking geometric glass threads",
+        "COLLIDE": "prismatic fracture arcs and kinetic sparks",
+        "TRANSMIT": "concentric wave ripples and luminous signal trails",
+        "CONTAIN": "nested obsidian and brass astrolabe rings",
+        "METABOLIZE": "iridescent organic-crystalline metamorphosis",
+        "ENDURE": "timeless deep-teal stone relief with subtle gold leaf",
+    }
+    atmosphere = secondary_textures.get(s_op, "subtle atmospheric depth and fine painterly grain")
+
+    return {
+        "primary_operator": p_op,
+        "secondary_operator": s_op,
+        "framing": framing,
+        "lighting": lighting,
+        "atmosphere": atmosphere,
+        "directive_string": f"Composition: {framing}. Lighting: {lighting}. Materiality: {atmosphere}."
+    }
+
+
+def build_radiance_image_prompt(
+    core_synthesis,
+    lens_name="",
+    primary_operator="",
+    secondary_operator="",
+    tension_score=50,
+    equilibrium_geometry="Symmetric Triangle",
+    has_paradox=False,
+):
     """Constructs an operator-tailored visual art direction prompt for /generate-image."""
     sig = get_signature_by_name_or_operator(lens_name=lens_name, primary_operator=primary_operator)
     visual_scene = _translate_scene_to_english_visuals(core_synthesis, sig)
+    art_dir = compose_radiance_art_direction(
+        primary_operator=primary_operator or sig.get("operator", "FORGE"),
+        secondary_operator=secondary_operator,
+        tension_score=tension_score,
+        equilibrium_geometry=equilibrium_geometry,
+        has_paradox=has_paradox,
+    )
     return (
         f"Visual Lens: {sig['name']} ({sig['operator']} Force Vector). "
         f"Artistic Direction & Palette: {sig['visual_style']} "
         f"Symbolic Motif: {sig['visual_motif']}. "
+        f"{art_dir['directive_string']} "
         f"Conceptual Scene to Depict: {visual_scene} "
         f"Ultra-detailed, museum-grade symbolic artwork, rich atmospheric depth, zero text, zero letters, zero watermarks."
     )

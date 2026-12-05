@@ -516,18 +516,25 @@ def bisect_edge():
 
 # 6. IMAGE GENERATION ROUTE
 @app.route('/generate-image', methods=['POST'])
-
 def generate_image():
     try:
         data = request.get_json(force=True)
         core_prompt = data.get('prompt', 'A cosmic visualization of clarity')
         radiance_lens = data.get('radiance_lens', '')
         primary_operator = data.get('primary_operator', '')
+        secondary_operator = data.get('secondary_operator', '')
+        tension_score = int(data.get('tension_score', 50))
+        equilibrium_geometry = data.get('equilibrium_geometry', 'Symmetric Triangle')
+        has_paradox = bool(data.get('has_paradox', False))
 
         styled_prompt = build_radiance_image_prompt(
             core_synthesis=core_prompt,
             lens_name=radiance_lens,
             primary_operator=primary_operator,
+            secondary_operator=secondary_operator,
+            tension_score=tension_score,
+            equilibrium_geometry=equilibrium_geometry,
+            has_paradox=has_paradox,
         )
         
         response = openai.Image.create(
@@ -543,28 +550,12 @@ def generate_image():
             image_url = f"data:image/png;base64,{image_data['b64_json']}"
         return jsonify({
             "image_url": image_url,
-            "applied_lens": radiance_lens or primary_operator or "Mirror of Becoming"
+            "applied_lens": radiance_lens or primary_operator or "Mirror of Becoming",
+            "styled_prompt": styled_prompt
         })
     except Exception as e:
         print(f"🔥 Image Error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
-
-@app.route('/proxy-image')
-def proxy_image():
-    target_url = request.args.get('url', '')
-    oai_prefix = "https://" + "oaidalle"
-    if not target_url.startswith(oai_prefix):
-        return jsonify({"error": "Invalid image source"}), 400
-    try:
-        resp = requests.get(target_url, timeout=20)
-        resp.raise_for_status()
-        return send_file(
-            BytesIO(resp.content),
-            mimetype=resp.headers.get('Content-Type', 'image/png')
-        )
-    except Exception as e:
-        print(f"🔥 Proxy Image Error: {str(e)}", flush=True)
-        return jsonify({"error": "Failed to fetch image"}), 502
 
 # 6B. BLUESKY REPLY GENERATOR (LINK-FREE, <300 CHARS)
 @app.route('/bluesky-reply', methods=['POST'])
