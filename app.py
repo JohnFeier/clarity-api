@@ -48,6 +48,7 @@ from taxonomy_engine import (
     classify_epistemic_depth,
     audit_munchhausen_graph,
     simulate_boundary_dissolution,
+    compute_semantic_wormhole,
 )
 
 # 2. INITIALIZE APP & LOAD API KEY

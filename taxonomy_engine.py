@@ -2015,16 +2015,13 @@ def compute_semantic_wormhole(words, primary_operator="FORGE", fold_rigor=0.75):
 
     rigor = max(0.1, min(1.0, float(fold_rigor)))
 
-    # Collect source domains & signature fingerprints
+    # Collect source domains safely whether lookup_nouns returns a dict or list
     source_domains = []
-    source_sigs = []
-    for p in profiles:
+    profile_items = profiles.values() if isinstance(profiles, dict) else (profiles or [])
+    for p in profile_items:
         if isinstance(p, dict):
             dom = p.get("domain") or p.get("category") or "General"
             source_domains.append(str(dom))
-            sig = p.get("signature") or p.get("binary_signature") or ""
-            if sig:
-                source_sigs.append(str(sig))
 
     op = (primary_operator or "FORGE").upper()
 
