@@ -917,6 +917,122 @@ def publish_bluesky():
         print(f"🔥 Bluesky publish error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
+@app.route('/format-essay-brief', methods=['POST', 'OPTIONS'])
+def format_essay_brief():
+    """
+    Editorial & Substack Micro-Essay Formatter: assembles a publication-ready Markdown
+    brief from an active triad (and optional Stream Mode chain history, Radiance haiku,
+    and structural metrics) with zero extra LLM calls.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        variables = [str(v).strip() for v in (data.get('variables') or []) if str(v).strip()]
+        if len(variables) < 3:
+            variables = [
+                (data.get('w1') or '').strip(),
+                (data.get('w2') or '').strip(),
+                (data.get('w3') or '').strip(),
+            ]
+        if not all(variables[:3]):
+            return jsonify({"error": "Three triad concepts are required."}), 400
+
+        w1, w2, w3 = variables[:3]
+        tier_1 = (data.get('summary_1') or data.get('tier_1') or '').strip()
+        tier_2 = (data.get('summary_2') or data.get('tier_2') or '').strip()
+        tier_3 = (data.get('summary_3') or data.get('tier_3') or '').strip()
+        radiance = (data.get('radiance') or '').strip()
+        radiance_lens = (data.get('radiance_lens') or 'Mirror of Becoming').strip()
+        operators = data.get('operators') or {}
+        primary_op = (operators.get('primary') or data.get('primary_operator') or 'FORGE').strip().upper()
+        secondary_op = (operators.get('secondary') or data.get('secondary_operator') or '').strip().upper()
+        tension = data.get('tension') or {}
+        paradox = data.get('paradox') or {}
+        axiology = data.get('axiology') or {}
+        black_swan = data.get('black_swan') or {}
+        chain_steps = data.get('chain_steps') or []
+
+        op_header = f"{primary_op} -> {secondary_op}" if secondary_op else primary_op
+        headline = f"{w1}, {w2}, and {w3}: A {primary_op.title()} Triangulation"
+
+        sections = [
+            f"# {headline}",
+            f"*Structural Vector: **{op_header}** | Radiance Lens: **{radiance_lens}***",
+            "",
+            "## I. The Core Thesis",
+            tier_3 or "_Run synthesis to populate core thesis._",
+            "",
+        ]
+
+        if radiance:
+            sections.extend([
+                "## II. Poetic Distillation (Radiance)",
+                f"> {radiance.replace(chr(10), chr(10) + '> ')}",
+                "",
+            ])
+
+        sections.extend([
+            "## III. Pairwise Intersections & Converging Tension",
+            f"- **Tier 1 (Intersections):** {tier_1}" if tier_1 else "- **Tier 1:** N/A",
+            f"- **Tier 2 (Converging Field):** {tier_2}" if tier_2 else "- **Tier 2:** N/A",
+            "",
+        ])
+
+        diagnostics = []
+        if tension.get("tension_score") is not None:
+            diagnostics.append(
+                f"- **Triadic Tension:** {tension.get('tension_score')}/100 ({tension.get('regime', 'Balanced')})"
+            )
+        if paradox.get("has_paradox"):
+            diagnostics.append(
+                f"- **Paradox Polarity:** {paradox.get('paradox_label', 'Active Polarity')}"
+            )
+        if axiology.get("conflict_axis"):
+            diagnostics.append(
+                f"- **Axiological Tradeoff:** {axiology.get('conflict_axis')}"
+            )
+        if black_swan.get("blind_spot_domains"):
+            diagnostics.append(
+                f"- **Inductive Blind Spots:** {', '.join(black_swan['blind_spot_domains'])}"
+            )
+
+        if diagnostics:
+            sections.extend([
+                "## IV. Structural Diagnostics",
+                *diagnostics,
+                "",
+            ])
+
+        if chain_steps:
+            sections.append("## V. Stream Mode Lineage")
+            for idx, step in enumerate(chain_steps, start=1):
+                if isinstance(step, (list, tuple)) and len(step) >= 3:
+                    sections.append(f"{idx}. **{step[0]}** • **{step[1]}** • **{step[2]}**")
+                elif isinstance(step, dict):
+                    s_words = [step.get("w1", ""), step.get("w2", ""), step.get("w3", "")]
+                    if all(s_words):
+                        sections.append(f"{idx}. **{s_words[0]}** • **{s_words[1]}** • **{s_words[2]}**")
+            sections.append("")
+
+        markdown_doc = "\n".join(sections).strip() + "\n"
+        word_count = len(markdown_doc.split())
+
+        return jsonify({
+            "headline": headline,
+            "markdown": markdown_doc,
+            "word_count": word_count
+        }), 200
+
+    except Exception as e:
+        print(f"🔥 Essay brief formatting error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
 # 6E. LIVE NEWS-TO-TRIAD EXTRACTOR & FREE RSS RADAR
 @app.route('/extract-triad', methods=['POST'])
 def extract_triad():
