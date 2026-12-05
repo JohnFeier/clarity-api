@@ -1231,9 +1231,12 @@
           .then(d => {
             if (!d) return;
             const twin = Array.isArray(d.isomorphic_triad) ? d.isomorphic_triad.join(" • ") : "";
+            const mappingStr = Array.isArray(d.structural_mapping)
+              ? d.structural_mapping.map(m => `${m.source || m.from || ""} → ${m.target || m.to || ""}`).join(" | ")
+              : (typeof d.structural_mapping === "string" ? d.structural_mapping : "");
             document.getElementById("w2-iso-box").innerHTML = `
               <strong>${d.isomorphic_domain || "Structural Twin"}:</strong> ${twin}<br/>
-              <span style="font-size:0.82rem;color:#3d5a5a;">${d.shared_mechanism || ""} — ${d.structural_mapping || ""}</span>
+              <span style="font-size:0.82rem;color:#3d5a5a;">${d.shared_mechanism || ""}${mappingStr ? ` — ${mappingStr}` : ""}</span>
             `;
           })
           .catch(() => {});
