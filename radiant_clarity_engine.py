@@ -348,3 +348,84 @@ Output ONLY two parts (no headers, no numbered lists, no bullet points):
     except Exception as e:
         print(f"🔥 Error in Radiance Engine: {str(e)}")
         return "The radiance is currently clouded. Please try again."
+
+POLAR_OPPOSITE_OPERATOR = {
+    "FORGE": "ERODE",
+    "ERODE": "FORGE",
+    "BIND": "COLLIDE",
+    "COLLIDE": "BIND",
+    "TRANSMIT": "CONTAIN",
+    "CONTAIN": "TRANSMIT",
+    "METABOLIZE": "ENDURE",
+    "ENDURE": "METABOLIZE",
+}
+
+
+def build_radiance_variation_matrix(
+    core_synthesis,
+    primary_operator="FORGE",
+    secondary_operator="",
+    tension_score=50,
+    equilibrium_geometry="Symmetric Triangle",
+    has_paradox=False,
+):
+    """
+    Generates a 3-panel Radiance Prompt Matrix (Thesis / Antithesis / Synthesis)
+    for a triad's core synthesis without extra LLM calls:
+      1. Primary Force Panel (dominant vertical operator)
+      2. Counter-Force / Shadow Panel (secondary or polar-opposing operator)
+      3. Transcendent Resolution Panel (Harmonic Lattice or Celestial Astrolabe)
+    """
+    p_op = (primary_operator or "FORGE").strip().upper()
+    if p_op not in OPERATOR_LENS_MAP:
+        p_op = "FORGE"
+
+    s_op = (secondary_operator or "").strip().upper()
+    counter_op = s_op if (s_op in OPERATOR_LENS_MAP and s_op != p_op) else POLAR_OPPOSITE_OPERATOR.get(p_op, "ERODE")
+    synthesis_op = "ENDURE" if p_op in {"COLLIDE", "ERODE", "METABOLIZE"} else "BIND"
+
+    visual_scene = _translate_scene_to_english_visuals(
+        core_synthesis, get_signature_for_operator(p_op)
+    )
+
+    panels = [
+        ("Panel 1: Dominant Force (Thesis)", p_op, counter_op, equilibrium_geometry, has_paradox),
+        ("Panel 2: Counter-Current (Antithesis)", counter_op, p_op, "Polarized Axis", True),
+        ("Panel 3: Structural Resolution (Synthesis)", synthesis_op, p_op, "Symmetric Triangle", False),
+    ]
+
+    matrix = []
+    for role_label, op_code, sub_op, geom, paradox_flag in panels:
+        sig = get_signature_for_operator(op_code)
+        art_dir = compose_radiance_art_direction(
+            primary_operator=op_code,
+            secondary_operator=sub_op,
+            tension_score=tension_score,
+            equilibrium_geometry=geom,
+            has_paradox=paradox_flag,
+        )
+        full_prompt = (
+            f"Visual Lens: {sig['name']} ({sig['operator']} Force Vector). "
+            f"Artistic Direction & Palette: {sig['visual_style']} "
+            f"Symbolic Motif: {sig['visual_motif']}. "
+            f"{art_dir['directive_string']} "
+            f"Conceptual Scene to Depict: {visual_scene} "
+            f"Ultra-detailed, museum-grade symbolic artwork, rich atmospheric depth, zero text, zero letters, zero watermarks."
+        )
+        matrix.append({
+            "panel_role": role_label,
+            "operator": op_code,
+            "lens_name": sig["name"],
+            "visual_motif": sig["visual_motif"],
+            "framing": art_dir["framing"],
+            "lighting": art_dir["lighting"],
+            "prompt": full_prompt,
+        })
+
+    return {
+        "base_scene": visual_scene,
+        "primary_operator": p_op,
+        "counter_operator": counter_op,
+        "synthesis_operator": synthesis_op,
+        "panels": matrix,
+    }
