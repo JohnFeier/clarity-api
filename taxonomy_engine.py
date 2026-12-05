@@ -752,7 +752,7 @@ def compute_triad_equilibrium(profiles, focal_star="", primary_operator="FORGE")
         ]
     }
 
-    OPERATOR_TEMPORAL_ARCS = {
+OPERATOR_TEMPORAL_ARCS = {
     "FORGE": {
         "past_seed": "Latent raw elements gathering before institutional form",
         "present_pivot": "Active crystallization of a new structural synthesis",
@@ -827,7 +827,7 @@ def analyze_temporal_shift(profiles, primary_operator="FORGE", era_tag=""):
         "future_trajectory": arc["future_trajectory"]
     }
 
-    INSTITUTIONAL_DOMAINS = {
+INSTITUTIONAL_DOMAINS = {
     "Governance", "Law", "Economics", "Finance", "Institutions",
     "Science", "Technology", "Academia", "Politics", "Industry"
 }
@@ -917,3 +917,87 @@ def simulate_operator_counterfactual(profiles, current_operator="FORGE", target_
         "counterfactual_temporal": temporal_data,
         "available_operators": [op for op in VERTICAL_OPERATORS if op != curr_op]
     }    
+
+def solve_missing_triad_corner(noun_a, noun_b, desired_operator="FORGE", target_domain="", limit=5):
+    """
+    Given two known concepts (A, B) and a desired Vertical Operator or target domain,
+    solves for top candidate 3rd concepts (C) from the 31-domain map that complete the triad
+    (zero extra LLM calls).
+    """
+    load_taxonomy()
+    a_clean = (noun_a or "").strip()
+    b_clean = (noun_b or "").strip()
+    op = (desired_operator or "FORGE").strip().upper()
+    if op not in VERTICAL_OPERATORS:
+        op = "FORGE"
+    dom_filter = (target_domain or "").strip().lower()
+
+    exclude = {a_clean.lower(), b_clean.lower()}
+    a_domains = set(_NOUN_TO_GROUPS.get(a_clean.lower(), set()))
+    if not a_domains and a_clean:
+        a_domains = set(_classify_unknown_noun(a_clean))
+
+    b_domains = set(_NOUN_TO_GROUPS.get(b_clean.lower(), set()))
+    if not b_domains and b_clean:
+        b_domains = set(_classify_unknown_noun(b_clean))
+
+    ab_domains = a_domains | b_domains
+    # High-tension operators prefer orthogonal 3rd corners; integrative operators prefer bridge corners
+    prefer_orthogonal = op in {"COLLIDE", "ERODE", "CONTAIN"}
+
+    candidates = []
+    for noun_key, groups in sorted(_NOUN_TO_GROUPS.items()):
+        if noun_key in exclude:
+            continue
+        if dom_filter and not any(dom_filter in g.lower() for g in groups):
+            continue
+
+        touches_a = bool(groups & a_domains)
+        touches_b = bool(groups & b_domains)
+        is_bridge = len(groups) > 1
+
+        score = 0
+        if prefer_orthogonal:
+            # Reward concepts outside both A and B domains to spark productive rupture/contrast
+            if not (groups & ab_domains):
+                score += 6
+            if is_bridge:
+                score += 2
+        else:
+            # Reward true triangle closers that bridge A's domain and B's domain simultaneously
+            if touches_a and touches_b:
+                score += 8
+            elif touches_a or touches_b:
+                score += 4
+            if is_bridge:
+                score += 3
+
+        if score > 0:
+            candidates.append((score, len(groups), noun_key, sorted(groups), touches_a, touches_b))
+
+    candidates.sort(key=lambda x: (-x[0], -x[1], x[2]))
+
+    # Stride across top tier so results span diverse concepts instead of clustering alphabetically
+    top_pool = candidates[: max(limit * 4, 12)]
+    step = max(1, len(top_pool) // max(1, limit))
+    picked = top_pool[::step][:limit]
+
+    return {
+        "anchor_a": a_clean,
+        "anchor_b": b_clean,
+        "desired_operator": op,
+        "a_domains": sorted(a_domains),
+        "b_domains": sorted(b_domains),
+        "solutions": [
+            {
+                "noun": item[2].title(),
+                "domains": item[3],
+                "is_bridge": len(item[3]) > 1,
+                "closure_type": (
+                    "Dual-Anchor Bridge" if (item[4] and item[5])
+                    else ("Single-Anchor Pivot" if (item[4] or item[5]) else "Orthogonal Catalyst")
+                )
+            }
+            for item in picked
+        ]
+    }

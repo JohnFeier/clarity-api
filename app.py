@@ -32,7 +32,9 @@ from taxonomy_engine import (
     recommend_bridge_catalysts,
     lookup_nouns,
     simulate_operator_counterfactual,
+    solve_missing_triad_corner,
 )
+
 # 2. INITIALIZE APP & LOAD API KEY
 app = Flask(__name__, static_folder='static', template_folder='templates')
 load_dotenv()
@@ -428,6 +430,44 @@ def bridge_catalysts():
 
     except Exception as e:
         print(f"🔥 Bridge catalyst error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+# 5E. INVERSE TRIAD / MISSING-CORNER SOLVER ROUTE
+@app.route('/solve-third-corner', methods=['POST', 'OPTIONS'])
+def solve_third_corner():
+    """
+    Given two concepts (A, B) and a target Vertical Operator or domain,
+    solves for top candidate 3rd concepts (C) that complete the triad.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        noun_a = (data.get('noun_a') or data.get('w1') or '').strip()
+        noun_b = (data.get('noun_b') or data.get('w2') or '').strip()
+        desired_op = (data.get('desired_operator') or 'FORGE').strip().upper()
+        target_domain = (data.get('target_domain') or '').strip()
+        limit = int(data.get('limit', 5))
+
+        if not (noun_a and noun_b):
+            return jsonify({"error": "Two anchor concepts (noun_a and noun_b) are required."}), 400
+
+        result = solve_missing_triad_corner(
+            noun_a=noun_a,
+            noun_b=noun_b,
+            desired_operator=desired_op,
+            target_domain=target_domain,
+            limit=max(1, min(limit, 8))
+        )
+        return jsonify(result), 200
+
+    except Exception as e:
+        print(f"🔥 Missing-corner solver error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
 # 6. IMAGE GENERATION ROUTE
