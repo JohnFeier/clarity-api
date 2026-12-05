@@ -1001,3 +1001,86 @@ def solve_missing_triad_corner(noun_a, noun_b, desired_operator="FORGE", target_
             for item in picked
         ]
     }
+
+    def bisect_triad_edge(noun_a, noun_b, depth=2, limit_per_step=3):
+    """
+    Zeno's Infinite Bisection Zoom: recursively bisects the conceptual distance between
+    two concepts (A and B) by finding intermediate bridge concepts from the 31-domain map
+    that span their shared or transitional domains (zero extra LLM calls).
+    """
+    load_taxonomy()
+    a_clean = (noun_a or "").strip()
+    b_clean = (noun_b or "").strip()
+    max_depth = max(1, min(int(depth or 2), 4))
+
+    def _domains_for(term):
+        key = term.lower()
+        if key in _NOUN_TO_GROUPS:
+            return set(_NOUN_TO_GROUPS[key])
+        return set(_classify_unknown_noun(term)) if term else set()
+
+    def _find_midpoint(left_term, right_term, seen_keys):
+        d_left = _domains_for(left_term)
+        d_right = _domains_for(right_term)
+        shared = d_left & d_right
+        union = d_left | d_right
+
+        scored = []
+        for noun_key, groups in sorted(_NOUN_TO_GROUPS.items()):
+            if noun_key in seen_keys:
+                continue
+            touches_l = bool(groups & d_left)
+            touches_r = bool(groups & d_right)
+            score = 0
+            if touches_l and touches_r:
+                score += 10
+            elif shared and (groups & shared):
+                score += 7
+            elif touches_l or touches_r:
+                score += 4
+            if len(groups) > 1:
+                score += 3
+            if score > 0:
+                scored.append((score, len(groups), noun_key, sorted(groups)))
+
+        scored.sort(key=lambda x: (-x[0], -x[1], x[2]))
+        if not scored:
+            return None
+        best = scored[0]
+        return {
+            "noun": best[2].title(),
+            "domains": best[3],
+            "is_bridge": len(best[3]) > 1,
+            "transition_type": (
+                "Dual-Domain Midpoint" if (set(best[3]) & d_left and set(best[3]) & d_right)
+                else "Domain Stepping Stone"
+            )
+        }
+
+    used = {a_clean.lower(), b_clean.lower()}
+    chain = [
+        {"noun": a_clean, "domains": sorted(_domains_for(a_clean)), "role": "Endpoint A"}
+    ]
+    end_node = {"noun": b_clean, "domains": sorted(_domains_for(b_clean)), "role": "Endpoint B"}
+
+    nodes = [chain[0], end_node]
+    for step_idx in range(1, max_depth + 1):
+        next_nodes = [nodes[0]]
+        for i in range(len(nodes) - 1):
+            left = nodes[i]
+            right = nodes[i + 1]
+            mid = _find_midpoint(left["noun"], right["noun"], used)
+            if mid:
+                used.add(mid["noun"].lower())
+                mid["role"] = f"Bisection Depth {step_idx}"
+                next_nodes.append(mid)
+            next_nodes.append(right)
+        nodes = next_nodes
+
+    return {
+        "endpoint_a": a_clean,
+        "endpoint_b": b_clean,
+        "bisection_depth": max_depth,
+        "step_count": len(nodes),
+        "path": nodes
+    }

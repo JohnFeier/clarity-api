@@ -33,6 +33,7 @@ from taxonomy_engine import (
     lookup_nouns,
     simulate_operator_counterfactual,
     solve_missing_triad_corner,
+    bisect_triad_edge,
 )
 
 # 2. INITIALIZE APP & LOAD API KEY
@@ -468,6 +469,40 @@ def solve_third_corner():
 
     except Exception as e:
         print(f"🔥 Missing-corner solver error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
+# 5F. ZENO'S INFINITE BISECTION ZOOM ROUTE
+@app.route('/bisect-edge', methods=['POST', 'OPTIONS'])
+def bisect_edge():
+    """
+    Bisects any conceptual pair (A, B) into intermediate bridge stepping stones
+    across the 31-domain taxonomy (depth 1 to 4).
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        noun_a = (data.get('noun_a') or data.get('w1') or '').strip()
+        noun_b = (data.get('noun_b') or data.get('w2') or '').strip()
+        depth = int(data.get('depth', 2))
+
+        if not (noun_a and noun_b):
+            return jsonify({"error": "Two concepts (noun_a and noun_b) are required."}), 400
+
+        result = bisect_triad_edge(
+            noun_a=noun_a,
+            noun_b=noun_b,
+            depth=depth
+        )
+        return jsonify(result), 200
+
+    except Exception as e:
+        print(f"🔥 Edge bisection error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
 # 6. IMAGE GENERATION ROUTE
