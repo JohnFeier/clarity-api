@@ -1391,6 +1391,83 @@ def batch_triads():
         print(f"🔥 Batch triads error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
 
+@app.route('/bilingual-bridge', methods=['POST', 'OPTIONS'])
+def bilingual_bridge():
+    """
+    Bilingual Concept Bridge & Vietnamese-English Nuance Glossary: generates
+    culturally resonant English <-> Tiếng Việt concept glosses, a dual-language
+    synthesis, and an untranslatable nuance note for any triad.
+    """
+    if request.method == 'OPTIONS':
+        response = make_response()
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        return response, 200
+
+    try:
+        data = request.get_json(force=True)
+        variables = [str(v).strip() for v in (data.get('variables') or []) if str(v).strip()]
+        if len(variables) < 3:
+            variables = [
+                (data.get('w1') or '').strip(),
+                (data.get('w2') or '').strip(),
+                (data.get('w3') or '').strip(),
+            ]
+        if not all(variables[:3]):
+            return jsonify({"error": "Three triad concepts are required."}), 400
+
+        w1, w2, w3 = variables[:3]
+        primary_op = (data.get('primary_operator') or 'FORGE').strip().upper()
+        tier_3 = (data.get('summary_3') or data.get('tier_3') or '').strip()
+
+        context_line = f"Existing English Synthesis: {tier_3}\n" if tier_3 else ""
+        prompt = (
+            f"Concepts: [{w1}, {w2}, {w3}]\n"
+            f"Primary Structural Operator: {primary_op}\n"
+            f"{context_line}\n"
+            "Create a culturally nuanced English <-> Tiếng Việt conceptual bridge for this triad.\n"
+            "Return ONLY valid JSON with these exact keys:\n"
+            "- \"concepts\": array of 3 objects, each with keys \"source\", \"counterpart\", \"register\", and \"nuance\" (1 concise sentence on cultural/metaphorical resonance).\n"
+            "- \"synthesis_en\": 1-2 crisp sentences synthesizing the three concepts in English.\n"
+            "- \"synthesis_vi\": 1-2 natural, idiomatic sentences synthesizing the three concepts in Tiếng Việt.\n"
+            "- \"untranslatable_insight\": 1 concise sentence explaining a subtle emotional, relational, or philosophical shade between English and Vietnamese in this triad."
+        )
+
+        response = openai.ChatCompletion.create(
+            model="gpt-4o-mini",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are an expert English-Vietnamese philosophical and literary translator. "
+                        "Output ONLY strict JSON matching the requested schema."
+                    )
+                },
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.55,
+            max_tokens=420
+        )
+
+        raw = response.choices[0].message["content"].strip()
+        if raw.startswith("```"):
+            raw = raw.strip("`").replace("json\n", "", 1).strip()
+        parsed = json.loads(raw)
+
+        return jsonify({
+            "triad": [w1, w2, w3],
+            "primary_operator": primary_op,
+            "concepts": parsed.get("concepts", [])[:3],
+            "synthesis_en": str(parsed.get("synthesis_en") or "").strip(),
+            "synthesis_vi": str(parsed.get("synthesis_vi") or "").strip(),
+            "untranslatable_insight": str(parsed.get("untranslatable_insight") or "").strip()
+        }), 200
+
+    except Exception as e:
+        print(f"🔥 Bilingual bridge error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+
 # 6E. LIVE NEWS-TO-TRIAD EXTRACTOR & FREE RSS RADAR
 @app.route('/extract-triad', methods=['POST'])
 def extract_triad():
