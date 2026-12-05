@@ -34,6 +34,7 @@ from taxonomy_engine import (
     simulate_operator_counterfactual,
     solve_missing_triad_corner,
     bisect_triad_edge,
+    build_semantic_constellation,
 )
 
 # 2. INITIALIZE APP & LOAD API KEY
@@ -893,7 +894,24 @@ def export_candidates():
     except Exception as e:
         print(f"🔥 Candidate export error: {str(e)}", flush=True)
         return jsonify({"error": str(e)}), 500
-
+@app.route('/api/constellation', methods=['GET'])
+def api_constellation():
+    """
+    Returns the weighted concept co-occurrence graph, dominant operator affinities,
+    and unexplored 31-domain frontiers mined from the persistent ledger.
+    """
+    try:
+        limit_nodes = int(request.args.get('nodes', 24))
+        limit_edges = int(request.args.get('edges', 36))
+        graph = build_semantic_constellation(
+            limit_nodes=max(5, min(limit_nodes, 60)),
+            limit_edges=max(5, min(limit_edges, 100)),
+        )
+        return jsonify(graph), 200
+    except Exception as e:
+        print(f"🔥 Constellation graph error: {str(e)}", flush=True)
+        return jsonify({"error": str(e)}), 500
+        
 # 7B. RADIANCE GALLERY PERSISTENCE
 @app.route('/api/ledger/save-radiance', methods=['POST'])
 def save_radiance_artwork():

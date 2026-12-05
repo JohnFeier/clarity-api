@@ -1209,3 +1209,95 @@ def analyze_boundary_stress(profiles, primary_operator="FORGE", focal_star="", t
             f"{failure_mode} (flips toward {flip_op})."
         )
     }    
+
+def build_semantic_constellation(limit_nodes=24, limit_edges=36):
+    """
+    Semantic Constellation & Co-Occurrence Graph: mines the persistent interaction ledger
+    to construct a weighted concept graph (nodes, co-occurrence edges, operator affinity,
+    and unexplored 31-domain frontiers) with zero extra LLM calls.
+    """
+    load_taxonomy()
+    ledger = get_ledger_data(limit=500)
+    interactions = ledger.get("interactions", [])
+
+    node_stats = {}
+    edge_weights = defaultdict(lambda: {"weight": 0, "operators": defaultdict(int)})
+    visited_domains = set()
+
+    for run in interactions:
+        triad = [
+            (run.get("noun_1", "").strip(), run.get("domains_1", [])),
+            (run.get("noun_2", "").strip(), run.get("domains_2", [])),
+            (run.get("noun_3", "").strip(), run.get("domains_3", [])),
+        ]
+        p_op = (run.get("primary_operator") or "FORGE").strip().upper()
+
+        clean_items = []
+        for noun, doms in triad:
+            if not noun:
+                continue
+            key = noun.lower()
+            visited_domains.update(doms)
+            if key not in node_stats:
+                node_stats[key] = {
+                    "id": key,
+                    "label": noun,
+                    "domains": list(doms),
+                    "count": 0,
+                    "operators": defaultdict(int),
+                }
+            node_stats[key]["count"] += 1
+            node_stats[key]["operators"][p_op] += 1
+            clean_items.append((key, noun))
+
+        # Record undirected co-occurrence pairs (A-B, B-C, A-C)
+        for i in range(len(clean_items)):
+            for j in range(i + 1, len(clean_items)):
+                k1, _ = clean_items[i]
+                k2, _ = clean_items[j]
+                if k1 == k2:
+                    continue
+                pair = tuple(sorted([k1, k2]))
+                edge_weights[pair]["weight"] += 1
+                edge_weights[pair]["operators"][p_op] += 1
+
+    ranked_nodes = sorted(
+        node_stats.values(),
+        key=lambda n: (-n["count"], n["label"].lower())
+    )[:limit_nodes]
+    active_ids = {n["id"] for n in ranked_nodes}
+
+    formatted_nodes = []
+    for n in ranked_nodes:
+        top_op = max(n["operators"].items(), key=lambda x: x[1])[0] if n["operators"] else "FORGE"
+        formatted_nodes.append({
+            "id": n["id"],
+            "label": n["label"],
+            "domains": n["domains"],
+            "frequency": n["count"],
+            "dominant_operator": top_op,
+        })
+
+    ranked_edges = []
+    for (src, dst), meta in edge_weights.items():
+        if src in active_ids and dst in active_ids:
+            top_op = max(meta["operators"].items(), key=lambda x: x[1])[0] if meta["operators"] else "FORGE"
+            ranked_edges.append({
+                "source": src,
+                "target": dst,
+                "weight": meta["weight"],
+                "dominant_operator": top_op,
+            })
+    ranked_edges.sort(key=lambda e: (-e["weight"], e["source"], e["target"]))
+
+    unexplored_domains = sorted(_ALL_GROUPS - visited_domains)
+
+    return {
+        "total_runs_indexed": len(interactions),
+        "unique_concepts_seen": len(node_stats),
+        "visited_domain_count": len(visited_domains),
+        "total_domain_count": len(_ALL_GROUPS),
+        "unexplored_domains": unexplored_domains[:10],
+        "nodes": formatted_nodes,
+        "edges": ranked_edges[:limit_edges],
+    }    
