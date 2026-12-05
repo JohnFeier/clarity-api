@@ -2026,6 +2026,25 @@ def boundary_sandbox():
         return jsonify(result), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+# ==============================================================================
+# WAVE 3 — MODULE 33: SEMANTIC WORMHOLE NAVIGATION
+# ==============================================================================
+@app.route("/wormhole", methods=["POST"])
+def semantic_wormhole():
+    try:
+        data = request.get_json(silent=True) or {}
+        words = data.get("variables") or [data.get("w1", ""), data.get("w2", ""), data.get("w3", "")]
+        words = [str(w).strip() for w in words if str(w).strip()]
+        if len(words) != 3:
+            return jsonify({"error": "Provide exactly 3 concepts."}), 400
+
+        primary_operator = data.get("primary_operator", "FORGE")
+        fold_rigor = data.get("fold_rigor", 0.75)
+        result = compute_semantic_wormhole(words, primary_operator=primary_operator, fold_rigor=fold_rigor)
+        return jsonify(result), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 
 # 8. START THE SERVER
 if __name__ == "__main__":

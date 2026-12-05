@@ -1999,3 +1999,109 @@ def simulate_boundary_dissolution(words, parameter_pct=50, archetype=None):
         "phase_state": phase_state,
         "suggested_threshold_pct": round(inflection),
     }
+# ==============================================================================
+# WAVE 3 — MODULE 33: SEMANTIC WORMHOLE NAVIGATION
+# ==============================================================================
+def compute_semantic_wormhole(words, primary_operator="FORGE", fold_rigor=0.75):
+    """
+    Folds the 32-signature semantic manifold to bridge a source triad directly to a
+    distant cross-domain triad sharing the same invariant operator-and-bit throat,
+    returning throat stability, manifold compression, and re-entry tax.
+    """
+    w1, w2, w3 = [str(w).strip() for w in words[:3]]
+    profiles = lookup_nouns([w1, w2, w3])
+    tension = compute_triad_tension(profiles)
+    t_score = tension.get("tension_score", 50)
+
+    rigor = max(0.1, min(1.0, float(fold_rigor)))
+
+    # Collect source domains & signature fingerprints
+    source_domains = []
+    source_sigs = []
+    for p in profiles:
+        if isinstance(p, dict):
+            dom = p.get("domain") or p.get("category") or "General"
+            source_domains.append(str(dom))
+            sig = p.get("signature") or p.get("binary_signature") or ""
+            if sig:
+                source_sigs.append(str(sig))
+
+    op = (primary_operator or "FORGE").upper()
+
+    # Curated distant manifold destinations indexed by invariant operator throat
+    wormhole_destinations = {
+        "FORGE": {
+            "exit_triad": ["mycelial network", "anastomosis", "forest resilience"],
+            "exit_domain": "Mycology & Complex Ecology",
+            "throat_invariant": "Distributed fusion under localized structural stress",
+            "surface_hops": 14,
+        },
+        "ERODE": {
+            "exit_triad": ["glacial moraine", "isostatic rebound", "bedrock memory"],
+            "exit_domain": "Geomorphology",
+            "throat_invariant": "Slow subtraction revealing latent underlying geometry",
+            "surface_hops": 16,
+        },
+        "COLLIDE": {
+            "exit_triad": ["acoustic cavitation", "sonoluminescence", "photon burst"],
+            "exit_domain": "Fluid Dynamics & Photonics",
+            "throat_invariant": "Violent boundary implosion converting pressure into light",
+            "surface_hops": 18,
+        },
+        "BIND": {
+            "exit_triad": ["Byzantine quorum", "cryptographic consensus", "ledger finality"],
+            "exit_domain": "Distributed Systems",
+            "throat_invariant": "Trust forged across adversarial or noisy nodes",
+            "surface_hops": 13,
+        },
+        "DIFFUSE": {
+            "exit_triad": ["chiral chromatography", "enantiomer drift", "spectral band"],
+            "exit_domain": "Analytical Chemistry",
+            "throat_invariant": "Subtle structural divergence amplified across a gradient",
+            "surface_hops": 15,
+        },
+        "CONTAIN": {
+            "exit_triad": ["tokamak magnetic bottle", "plasma confinement", "breakeven threshold"],
+            "exit_domain": "Plasma Physics",
+            "throat_invariant": "High-energy instability stabilized without physical contact",
+            "surface_hops": 17,
+        },
+        "TRANSMUTE": {
+            "exit_triad": ["epigenetic methylation", "chromatin remodeling", "phenotype shift"],
+            "exit_domain": "Molecular Biology",
+            "throat_invariant": "Same underlying code expressed under a new regulatory regime",
+            "surface_hops": 15,
+        },
+        "ASCEND": {
+            "exit_triad": ["renormalization group", "scale invariance", "critical exponent"],
+            "exit_domain": "Statistical Mechanics",
+            "throat_invariant": "Micro-details wash out as macroscopic universality emerges",
+            "surface_hops": 19,
+        },
+    }
+
+    dest = wormhole_destinations.get(op, wormhole_destinations["FORGE"])
+
+    # Resolution-vs-Reach trade-off: wider reach increases re-entry tax
+    manifold_compression_pct = round(min(96.0, 58.0 + (t_score * 0.25) + (rigor * 14.0)), 1)
+    throat_stability = round(max(42.0, min(99.0, 88.0 - abs(t_score - 65) * 0.35 + (rigor * 8.0))), 1)
+    reentry_tax_pct = round(max(8.0, min(64.0, (dest["surface_hops"] * 2.1) * (1.15 - rigor * 0.4))), 1)
+
+    return {
+        "entry_triad": [w1, w2, w3],
+        "entry_domains": list(dict.fromkeys(source_domains)) or ["General"],
+        "exit_triad": dest["exit_triad"],
+        "exit_domain": dest["exit_domain"],
+        "operator_throat": op,
+        "throat_invariant": dest["throat_invariant"],
+        "surface_hops_bypassed": dest["surface_hops"],
+        "manifold_compression_pct": manifold_compression_pct,
+        "throat_stability_pct": throat_stability,
+        "reentry_tax_pct": reentry_tax_pct,
+        "fold_rigor": rigor,
+        "warning": (
+            "High re-entry tax: surface nuances from the entry domain do not transfer linearly."
+            if reentry_tax_pct >= 28.0
+            else "Low re-entry tax: structural alignment holds cleanly across the throat."
+        ),
+    }

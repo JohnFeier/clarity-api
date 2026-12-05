@@ -389,7 +389,15 @@
         <button type="button" id="w2-sb-lock-btn" class="secondary-button" style="padding:4px 10px;font-size:0.78rem;">Draw the Line</button>
       </div>
     </div>
-
+    <!-- M33: Semantic Wormhole Portal -->
+    <div class="w2-section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Semantic Wormhole • Non-Local Manifold Fold</span>
+      <span id="w2-wh-metrics" style="font-size:0.75rem;font-weight:600;color:#005f5f;"></span>
+    </div>
+    <div id="w2-wormhole-box" class="w2-iso-box" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(0,95,95,0.1);">
+      <div id="w2-wh-details" style="flex:1 1 240px;">Calculating manifold fold...</div>
+      <button type="button" id="w2-wh-jump-btn" class="primary-accent-button" style="white-space:nowrap;">Traverse Wormhole →</button>
+    </div>
     <!-- M32: Münchhausen Justification Graph -->
     <div class="w2-section-label" style="display:flex;justify-content:space-between;align-items:center;">
       <span>Münchhausen Justification Audit</span>
@@ -1300,6 +1308,38 @@
                 <span class="w2-tag-${n.tag}">${n.tag}</span>
               </div>
             `).join("");
+          })
+          .catch(() => {});
+        // 6. M33: Semantic Wormhole Navigation
+        fetch("/wormhole", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            variables: [w1, w2, w3],
+            primary_operator: activePrimaryOp,
+            fold_rigor: 0.75
+          })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            if (!d || !Array.isArray(d.exit_triad)) return;
+            document.getElementById("w2-wh-metrics").textContent =
+              `Bypassed ${d.surface_hops_bypassed} hops • Re-Entry Tax: ${d.reentry_tax_pct}%`;
+            document.getElementById("w2-wh-details").innerHTML = `
+              <strong>Exit Mouth (${d.exit_domain}):</strong> ${d.exit_triad.join(" • ")}<br/>
+              <span style="font-size:0.81rem;color:#3d5a5a;">Throat (${d.operator_throat}): ${d.throat_invariant} — <em>${d.warning}</em></span>
+            `;
+            const jumpBtn = document.getElementById("w2-wh-jump-btn");
+            if (jumpBtn) {
+              jumpBtn.onclick = () => {
+                const nextQ = new URLSearchParams({
+                  w1: d.exit_triad[0],
+                  w2: d.exit_triad[1],
+                  w3: d.exit_triad[2]
+                }).toString();
+                window.location.href = `/results?${nextQ}`;
+              };
+            }
           })
           .catch(() => {});
       }
