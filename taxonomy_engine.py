@@ -1538,3 +1538,244 @@ def evaluate_epistemic_turing_mirror(profiles, funnel_mode="triangulation", prim
         "out_of_taxonomy_terms": novel_candidates,
         "mirror_verdict": mirror_verdict
     }    
+# ==============================================================================
+# WAVE 2 — MODULE 28: TYPED "TRAPDOOR" NAVIGATION
+# ==============================================================================
+def generate_typed_trapdoors(words, primary_operator="FORGE", secondary_operator="BIND"):
+    """
+    Produces four typed rabbit-hole escape hatches from an active triad:
+      1. ZOOM_IN: Granularity shift into an atomic sub-mechanism or substrate
+      2. SELF_APPLY: Recursive loop where the triad's primary operator governs itself
+      3. INVERT: Counterexample / shadow triad that breaks the current equilibrium
+      4. STRUCTURAL_TWIN: Isomorphic triad in a distant domain with matching dynamics
+    """
+    w1, w2, w3 = [str(w).strip() for w in words[:3]]
+    profiles = lookup_nouns([w1, w2, w3])
+    tension = compute_triad_tension(profiles)
+    paradox = detect_triad_paradox(profiles)
+
+    active_domains = set()
+    for p in profiles:
+        active_domains.update(p.get("domains", []))
+
+    op_upper = (primary_operator or "FORGE").upper()
+
+    # 1. Zoom In (granularity shift on highest-tension or focal corner)
+    zoom_Map = {
+        "FORGE": f"substrate of {w1}",
+        "ERODE": f"fracture line in {w1}",
+        "BIND": f"interface between {w1} and {w2}",
+        "COLLIDE": f"threshold of {w1}",
+        "TRANSMIT": f"signal carrier of {w1}",
+        "CONTAIN": f"boundary of {w1}",
+        "METABOLIZE": f"feedback loop in {w1}",
+        "ENDURE": f"invariant core of {w1}",
+    }
+    zoom_candidate = zoom_Map.get(op_upper, f"micro-structure of {w1}")
+
+    # 2. Self-Apply (recursive operator self-reference)
+    self_apply_map = {
+        "FORGE": f"self-forging {w2}",
+        "ERODE": f"erosion of {op_upper.lower()}",
+        "BIND": f"binding the binder ({w2})",
+        "COLLIDE": f"meta-collision of {w3}",
+        "TRANSMIT": f"medium observing {w1}",
+        "CONTAIN": f"containment of {w3}",
+        "METABOLIZE": f"auto-catalysis of {w2}",
+        "ENDURE": f"persistence of {w3}",
+    }
+    self_candidate = self_apply_map.get(op_upper, f"{w2} applied to itself")
+
+    # 3. Invert (shadow / counterexample corner)
+    inversion_pairs = {
+        "FORGE": ("dissolution", "unmaking"),
+        "ERODE": ("crystallization", "permanence"),
+        "BIND": ("sovereignty", "decoupling"),
+        "COLLIDE": ("resonance", "consensus"),
+        "TRANSMIT": ("opacity", "silence"),
+        "CONTAIN": ("overflow", "leakage"),
+        "METABOLIZE": ("stasis", "indigestion"),
+        "ENDURE": ("ephemerality", "obsolescence"),
+    }
+    inv_word, inv_alt = inversion_pairs.get(op_upper, ("counterexample", "anomaly"))
+    invert_candidate = inv_word if inv_word.lower() not in {w1.lower(), w2.lower(), w3.lower()} else inv_alt
+
+    # 4. Structural Twin (distant unvisited domain anchor)
+    twin_catalog = [
+        ("quorum sensing", "Ecology", "BIND", "Collective threshold decision without central authority"),
+        ("Byzantine consensus", "Technology", "TRANSMIT", "Agreement across unreliable or adversarial messengers"),
+        ("Gödelian incompleteness", "Math", "COLLIDE", "A formal system encountering truths it cannot prove from within"),
+        ("mycorrhizal network", "Plants", "TRANSMIT", "Decentralized nutrient and warning exchange across distinct organisms"),
+        ("Ship of Theseus", "Philosophy", "METABOLIZE", "Continuous component replacement while preserving macro-identity"),
+        ("phase transition", "Science", "FORGE", "Microscopic accumulation triggering a sudden macroscopic state shift"),
+        ("double-entry ledger", "Economics", "CONTAIN", "Symmetric conservation of value across opposing accounts"),
+        ("stigmergy", "General", "ENDURE", "Indirect coordination through traces left in a shared environment"),
+    ]
+
+    chosen_twin = twin_catalog[0]
+    for candidate, dom, twin_op, mech in twin_catalog:
+        if dom not in active_domains and candidate.lower() not in {w1.lower(), w2.lower(), w3.lower()}:
+            chosen_twin = (candidate, dom, twin_op, mech)
+            break
+
+    twin_word, twin_dom, _, twin_mech = chosen_twin
+
+    return {
+        "source_triad": [w1, w2, w3],
+        "primary_operator": op_upper,
+        "secondary_operator": (secondary_operator or "BIND").upper(),
+        "tension_score": tension.get("tension_score", 50),
+        "has_paradox": paradox.get("has_paradox", False),
+        "trapdoors": [
+            {
+                "type": "ZOOM_IN",
+                "label": "Zoom In",
+                "badge_color": "#2a9d8f",
+                "trigger_prompt": "Granularity shift: inspect the underlying substrate",
+                "next_triad": [w1, zoom_candidate, w3],
+                "target_concept": zoom_candidate,
+            },
+            {
+                "type": "SELF_APPLY",
+                "label": "Self-Apply",
+                "badge_color": "#e9c46a",
+                "trigger_prompt": f"Recursive loop: what happens when {op_upper} governs itself?",
+                "next_triad": [w2, self_candidate, w3],
+                "target_concept": self_candidate,
+            },
+            {
+                "type": "INVERT",
+                "label": "Invert",
+                "badge_color": "#e76f51",
+                "trigger_prompt": "Counterexample: introduce the shadow corner that breaks equilibrium",
+                "next_triad": [w1, invert_candidate, w3],
+                "target_concept": invert_candidate,
+            },
+            {
+                "type": "STRUCTURAL_TWIN",
+                "label": "Structural Twin",
+                "badge_color": "#8ab17d",
+                "trigger_prompt": f"Isomorphic jump ({twin_dom}): {twin_mech}",
+                "next_triad": [twin_word, w2, w3],
+                "target_concept": twin_word,
+                "target_domain": twin_dom,
+            },
+        ],
+    }
+
+
+# ==============================================================================
+# WAVE 2 — MODULE 30: CROSS-DOMAIN ISOMORPHISM ENGINE
+# ==============================================================================
+def find_cross_domain_isomorphism(words, primary_operator="FORGE", secondary_operator="BIND"):
+    """
+    Matches the active triad's Vertical Operator signature and structural tension
+    against an isomorphic triad in a distant domain, highlighting the shared mechanism.
+    """
+    w1, w2, w3 = [str(w).strip() for w in words[:3]]
+    profiles = lookup_nouns([w1, w2, w3])
+    tension = compute_triad_tension(profiles)
+
+    source_domains = []
+    for p in profiles:
+        for d in p.get("domains", []):
+            if d not in source_domains:
+                source_domains.append(d)
+
+    op_upper = (primary_operator or "FORGE").upper()
+
+    isomorphism_library = {
+        "FORGE": {
+            "twin_domain": "Science",
+            "twin_triad": ["supercooled water", "nucleation seed", "crystallization"],
+            "shared_mechanism": "Latent potential energy collapses into durable structure the instant a catalytic third element enters.",
+            "mapping": [
+                {"source": w1, "twin": "supercooled water", "role": "High-potential substrate"},
+                {"source": w2, "twin": "nucleation seed", "role": "Catalytic structural template"},
+                {"source": w3, "twin": "crystallization", "role": "Emergent phase-locked order"},
+            ],
+        },
+        "ERODE": {
+            "twin_domain": "History",
+            "twin_triad": ["imperial currency", "debasement", "institutional trust"],
+            "shared_mechanism": "Gradual, almost imperceptible dilution of an anchor eventually triggers nonlinear collapse.",
+            "mapping": [
+                {"source": w1, "twin": "imperial currency", "role": "Legacy medium of legitimacy"},
+                {"source": w2, "twin": "debasement", "role": "Incremental structural thinning"},
+                {"source": w3, "twin": "institutional trust", "role": "Macro-level cohesion at risk"},
+            ],
+        },
+        "BIND": {
+            "twin_domain": "Ecology",
+            "twin_triad": ["autoinducer signal", "bacterial colony", "quorum sensing"],
+            "shared_mechanism": "Decentralized agents coordinate a unified state switch without a central commander.",
+            "mapping": [
+                {"source": w1, "twin": "autoinducer signal", "role": "Local state broadcast"},
+                {"source": w2, "twin": "bacterial colony", "role": "Distributed peer network"},
+                {"source": w3, "twin": "quorum sensing", "role": "Threshold-triggered collective action"},
+            ],
+        },
+        "COLLIDE": {
+            "twin_domain": "Math",
+            "twin_triad": ["formal axioms", "self-reference", "Gödelian incompleteness"],
+            "shared_mechanism": "Two internally consistent imperatives intersect and expose a boundary neither can resolve alone.",
+            "mapping": [
+                {"source": w1, "twin": "formal axioms", "role": "Primary rule system"},
+                {"source": w2, "twin": "self-reference", "role": "Adversarial stress test"},
+                {"source": w3, "twin": "Gödelian incompleteness", "role": "Irreducible frontier"},
+            ],
+        },
+        "TRANSMIT": {
+            "twin_domain": "Technology",
+            "twin_triad": ["untrusted nodes", "cryptographic proof", "Byzantine consensus"],
+            "shared_mechanism": "Reliable shared reality is distilled across noisy, decentralized, or partially adversarial channels.",
+            "mapping": [
+                {"source": w1, "twin": "untrusted nodes", "role": "Distributed vantage points"},
+                {"source": w2, "twin": "cryptographic proof", "role": "Verification lens"},
+                {"source": w3, "twin": "Byzantine consensus", "role": "Convergent view of reality"},
+            ],
+        },
+        "CONTAIN": {
+            "twin_domain": "Economics",
+            "twin_triad": ["credit", "debit", "double-entry ledger"],
+            "shared_mechanism": "Every asymmetric shock on one side is bounded and accounted for by an equal invariant on the other.",
+            "mapping": [
+                {"source": w1, "twin": "credit", "role": "Expansive force"},
+                {"source": w2, "twin": "debit", "role": "Counterbalancing constraint"},
+                {"source": w3, "twin": "double-entry ledger", "role": "Closed conservation frame"},
+            ],
+        },
+        "METABOLIZE": {
+            "twin_domain": "Philosophy",
+            "twin_triad": ["wooden planks", "continuous repair", "Ship of Theseus"],
+            "shared_mechanism": "Every internal constituent is replaced over time while relational pattern preserves continuous identity.",
+            "mapping": [
+                {"source": w1, "twin": "wooden planks", "role": "Replaceable material parts"},
+                {"source": w2, "twin": "continuous repair", "role": "Ongoing turnover process"},
+                {"source": w3, "twin": "Ship of Theseus", "role": "Persistent structural identity"},
+            ],
+        },
+        "ENDURE": {
+            "twin_domain": "Biology",
+            "twin_triad": ["pheromone trail", "foraging ants", "stigmergy"],
+            "shared_mechanism": "Memory is externalized into the environment itself so future actors inherit structure without direct contact.",
+            "mapping": [
+                {"source": w1, "twin": "pheromone trail", "role": "Durable environmental trace"},
+                {"source": w2, "twin": "foraging ants", "role": "Transient sequential agents"},
+                {"source": w3, "twin": "stigmergy", "role": "Self-reinforcing collective memory"},
+            ],
+        },
+    }
+
+    match = isomorphism_library.get(op_upper, isomorphism_library["TRANSMIT"])
+
+    return {
+        "source_triad": [w1, w2, w3],
+        "source_domains": source_domains or ["General"],
+        "operator_signature": f"{op_upper} -> {(secondary_operator or 'BIND').upper()}",
+        "tension_score": tension.get("tension_score", 50),
+        "isomorphic_domain": match["twin_domain"],
+        "isomorphic_triad": match["twin_triad"],
+        "shared_mechanism": match["shared_mechanism"],
+        "structural_mapping": match["mapping"],
+    }
