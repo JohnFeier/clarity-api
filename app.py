@@ -660,7 +660,7 @@ def generate_image():
         primary_operator = data.get('primary_operator', '')
         secondary_operator = data.get('secondary_operator', '')
         tension_score = int(data.get('tension_score', 50))
-        equilibrium_geometry = data.get('equilibrium_geometry', 'Symmetric Triangle')
+        equilibrium_geometry = data.get('equilibrium_geometry', '')
         has_paradox = bool(data.get('has_paradox', False))
 
         styled_prompt = build_radiance_image_prompt(
@@ -672,6 +672,10 @@ def generate_image():
             equilibrium_geometry=equilibrium_geometry,
             has_paradox=has_paradox,
         )
+        styled_prompt += (
+            " Compose an organic, naturalistic, atmospheric scene driven purely by the subject matter. "
+            "Do NOT render triangles, pyramids, geometric overlays, floating symbols, or sacred geometry in the sky or background."
+        )        
         
         response = openai.Image.create(
             model="gpt-image-2",
