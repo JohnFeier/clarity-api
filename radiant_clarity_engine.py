@@ -209,7 +209,7 @@ def compose_radiance_art_direction(
     primary_operator="FORGE",
     secondary_operator="",
     tension_score=50,
-    equilibrium_geometry="Symmetric Triangle",
+    equilibrium_geometry="Organic Field",
     has_paradox=False,
 ):
     """
@@ -226,7 +226,7 @@ def compose_radiance_art_direction(
     elif equilibrium_geometry == "Polarized Axis":
         framing = "taut two-point diagonal composition split across opposing focal poles with a luminous bridge between them"
     else:
-        framing = "balanced equilateral triangular composition in crisp architectural symmetry"
+        framing = "natural, organic atmospheric composition with layered depth and balanced focal flow"
 
     if has_paradox or tension >= 75:
         lighting = "high-contrast chiaroscuro rim lighting with dramatic refractive fault lines and volumetric light beams"
@@ -263,7 +263,7 @@ def build_radiance_image_prompt(
     primary_operator="",
     secondary_operator="",
     tension_score=50,
-    equilibrium_geometry="Symmetric Triangle",
+    equilibrium_geometry="Organic Field",
     has_paradox=False,
 ):
     """Constructs an operator-tailored visual art direction prompt for /generate-image."""
@@ -366,7 +366,7 @@ def build_radiance_variation_matrix(
     primary_operator="FORGE",
     secondary_operator="",
     tension_score=50,
-    equilibrium_geometry="Symmetric Triangle",
+    equilibrium_geometry="Organic Field",
     has_paradox=False,
 ):
     """
@@ -391,7 +391,7 @@ def build_radiance_variation_matrix(
     panels = [
         ("Panel 1: Dominant Force (Thesis)", p_op, counter_op, equilibrium_geometry, has_paradox),
         ("Panel 2: Counter-Current (Antithesis)", counter_op, p_op, "Polarized Axis", True),
-        ("Panel 3: Structural Resolution (Synthesis)", synthesis_op, p_op, "Symmetric Triangle", False),
+        ("Panel 3: Structural Resolution (Synthesis)", synthesis_op, p_op, "Organic Field", False),
     ]
 
     matrix = []
@@ -436,7 +436,7 @@ def decode_radiance_symbolism(
     lens_name="",
     primary_operator="FORGE",
     secondary_operator="",
-    equilibrium_geometry="Symmetric Triangle",
+    equilibrium_geometry="Organic Field",
 ):
     """
     Radiance Alt-Text & Symbolic Iconography Decoder: generates accessible, screen-reader
